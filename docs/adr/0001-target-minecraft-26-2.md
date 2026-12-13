@@ -1,7 +1,7 @@
 # Target Minecraft 26.2 and Java 25
 
 - Date: 2026-09-06.
-- Status: accepted.
+- Status: superseded by [ADR 0003](0003-target-minecraft-26-4.md).
 
 ## Context
 

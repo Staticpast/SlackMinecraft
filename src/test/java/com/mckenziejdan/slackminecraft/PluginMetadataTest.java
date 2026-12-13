@@ -12,7 +12,7 @@ class PluginMetadataTest {
             assertTrue(description.getCommands().containsKey("slackminecraft"));
             assertEquals("slackminecraft.admin", description.getCommands().get("slackminecraft").get("permission"));
             assertTrue(description.getPermissions().stream().anyMatch(p -> p.getName().equals("slackminecraft.admin")));
-            assertEquals("26.2", description.getAPIVersion());
+            assertEquals("26.4", description.getAPIVersion());
             assertFalse(description.getVersion().contains("${"));
         }
     }

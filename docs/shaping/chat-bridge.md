@@ -56,7 +56,7 @@ See [architecture.md](../architecture.md#data-and-network-boundaries) for the co
 
 ## Acceptance checks
 
-Run these checks on a staging Spigot/Paper 26.2 server with Java 25 and a Slack app configured through [setup.md](../setup.md). Use test content. These checks describe required observations, not completed results.
+Run these checks on a staging Spigot/Paper 26.4 server with Java 25 and a Slack app configured through [setup.md](../setup.md). Use test content. These checks describe required observations, not completed results.
 
 1. Start the server. Check command registration, the Socket Mode connection log and the Slack online notification.
 2. Send chat in both directions. Check names, known and unknown mentions, links, escaped text and formatting.

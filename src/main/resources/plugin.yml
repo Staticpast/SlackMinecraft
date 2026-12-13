@@ -2,7 +2,7 @@ name: SlackMinecraft
 version: '${project.version}'
 author: McKenzieJDan
 main: com.mckenziejdan.slackminecraft.SlackMinecraft
-api-version: '26.2'
+api-version: '26.4'
 description: Bidirectional Minecraft and Slack chat bridge using Socket Mode.
 website: https://github.com/Staticpast/SlackMinecraft
 commands:

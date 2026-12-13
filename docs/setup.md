@@ -6,7 +6,7 @@ This guide takes you from installing the plugin to sending messages between Mine
 
 You need:
 
-- A Spigot or Paper **26.2** server running **Java 25**.
+- A Spigot or Paper **26.4** server running **Java 25**.
 - Access to the server's files and restart controls.
 - A Slack workspace where you can install an app, or approval from a workspace administrator.
 - A Slack channel for your Minecraft community.
@@ -15,7 +15,7 @@ Messages sent through the plugin are visible to people in the connected Slack ch
 
 ## 1. Install the plugin
 
-Use the plugin JAR supplied for this 26.2 update. Published downloads are available on [Spigot](https://www.spigotmc.org/resources/slackminecraft.117207/) and [GitHub Releases](https://github.com/Staticpast/SlackMinecraft/releases). Check that the version you download supports your server version.
+Use the plugin JAR supplied for Minecraft 26.4. Published downloads are available on [Spigot](https://www.spigotmc.org/resources/slackminecraft.117207/) and [GitHub Releases](https://github.com/Staticpast/SlackMinecraft/releases). Check that the version you download supports your server version.
 
 1. Stop your Minecraft server.
 2. If you are upgrading, back up `plugins/SlackMinecraft/config.yml` and remove the previous SlackMinecraft JAR.
@@ -121,7 +121,7 @@ The ignore list survives a restart. Ignored players still receive incoming Slack
 
 | Problem | What to check |
 | --- | --- |
-| The plugin does not load | Check the server console for errors. Confirm Spigot/Paper 26.2, Java 25 and a compatible plugin JAR. Remove duplicate SlackMinecraft JARs. |
+| The plugin does not load | Check the server console for errors. Confirm Spigot/Paper 26.4, Java 25 and a compatible plugin JAR. Remove duplicate SlackMinecraft JARs. |
 | No connection to Slack | Check `slack.enabled`, both token prefixes and the channel ID. Confirm Socket Mode is enabled and the app is invited to the channel. Restart after correcting the configuration. |
 | Minecraft messages reach Slack, but Slack messages do not reach Minecraft | Check the `message.channels` event and `channels:history` scope for public channels, or `message.groups` and `groups:history` for private channels. Reinstall the app after changing scopes. |
 | A private channel does not work | Invite the app to that channel. Check `groups:read`, `groups:history` and `message.groups`. Use the channel ID in the configuration. |
