@@ -18,7 +18,7 @@ Community members outside Minecraft need a way to talk with players and see serv
 - Relay human messages from that Slack channel into Minecraft.
 - Convert known user mentions and Slack links.
 - Ignore bot messages and unsupported message subtypes.
-- Relay joins, quits, non-null death messages and advancements that announce to chat.
+- Relay joins, quits, non-null death messages and advancements that announce to chat. Remove the player name from the start of a death message, because Slack shows the player as the sender.
 - Exclude cancelled chat and commands.
 - Exclude an ignored player's outgoing chat and events.
 - Allow administrators to configure message text, the bot name and avatar URLs.
@@ -28,13 +28,13 @@ Community members outside Minecraft need a way to talk with players and see serv
 
 | Entry point | Behaviour | Access |
 | --- | --- | --- |
-| Slack `!list` | Return online player names. | Members who can post in the configured channel. |
+| Slack `!list` | Return the number and names of online players. | Members who can post in the configured channel. |
 | Slack `!status` or `!tps` | Return player count, memory and TPS when available. | Members who can post in the configured channel. |
-| `/smc ignore add <playername|uuid>` | Add a player to the outgoing relay exclusions. | `slackminecraft.admin`, operators by default. |
-| `/smc ignore remove <playername|uuid>` | Remove an exclusion. | `slackminecraft.admin`, operators by default. |
-| `/smc ignore list` | List excluded UUIDs with known player names. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore add <playername|uuid>` | Add a player to the outgoing relay exclusions. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore remove <playername|uuid>` | Remove an exclusion. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore list` | List excluded UUIDs with known player names. | `slackminecraft.admin`, operators by default. |
 
-`/slackminecraft` is the full name of `/smc`. Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
+Account linking adds `/slack link`, `/slack unlink`, `!link` and `!unlink`. See [account-linking.md](account-linking.md). Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
 
 ## Data and access implications
 
@@ -47,10 +47,18 @@ Community members outside Minecraft need a way to talk with players and see serv
 
 See [architecture.md](../architecture.md#data-and-network-boundaries) for the complete data boundary.
 
+## Slack presentation
+
+- Chat, deaths and advancements are normal messages from the player.
+- Join, quit, online and offline notices use a context block, which Slack shows small and grey.
+- `!list` and `!status` use section and context blocks.
+- Every message with blocks also has text. Slack uses the text for notifications and screen readers.
+- The blocks have no buttons. A button needs Interactivity in the Slack app settings.
+
 ## Outside the scope
 
 - Multiple Slack channels or workspaces.
-- Remote console commands, moderation actions or account linking.
+- Remote console commands and moderation actions.
 - Persistent delivery and historical message synchronization.
 - Older Minecraft versions and Folia.
 
@@ -74,7 +82,7 @@ Automated tests cover queue capacity, exhausted retries and cooldowns, uncertain
 
 ### Live results
 
-These checks ran on 2026-12-13 on Paper with a real Slack workspace. They used a development build from before the change to the Spigot 26.4 API.
+These checks ran on 2026-12-13 on Paper with a real Slack workspace. They used development builds from before and after the change to the Spigot 26.4 API.
 
 | Behaviour | Result |
 | --- | --- |

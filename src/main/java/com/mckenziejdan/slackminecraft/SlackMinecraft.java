@@ -10,6 +10,7 @@ import java.io.IOException;
 public class SlackMinecraft extends JavaPlugin{
     private SlackBot slackBot;
     private PlayerListener playerListener;
+    private AccountLinks accountLinks;
     private boolean slackEnabled = false;
 
     @Override
@@ -26,6 +27,8 @@ public class SlackMinecraft extends JavaPlugin{
             getLogger().warning("Could not save config.yml: " + e.getMessage());
         }
 
+        accountLinks = new AccountLinks(new File(getDataFolder(), "links.yml").toPath(), getLogger());
+
         if(getConfig().getBoolean(ConfigConstants.SLACK_ENABLED)) {
             String botToken = getConfig().getString(ConfigConstants.SLACK_TOKEN);
             String appToken = getConfig().getString(ConfigConstants.SLACK_APP_TOKEN);
@@ -35,7 +38,7 @@ public class SlackMinecraft extends JavaPlugin{
                  getLogger().severe("Slack Bot Token (xoxb-), App Token (xapp-), or Channel is missing or invalid in config.yml! Disabling Slack integration.");
                  slackEnabled = false;
             } else {
-                 this.slackBot = new SlackBot(this, botToken.trim(), appToken.trim(), channelName.trim());
+                 this.slackBot = new SlackBot(this, botToken.trim(), appToken.trim(), channelName.trim(), accountLinks);
                  slackEnabled = true;
             }
         }
@@ -61,12 +64,14 @@ public class SlackMinecraft extends JavaPlugin{
         PluginManager pm = Bukkit.getPluginManager();
         this.playerListener = new PlayerListener(this, this.slackBot);
         pm.registerEvents(this.playerListener, this);
+        pm.registerEvents(new LinkNameListener(accountLinks), this);
     }
 
     private void registerCommands() {
          IgnoreCommand ignoreCommand = new IgnoreCommand(this, this.playerListener);
-         var command = java.util.Objects.requireNonNull(getCommand("slackminecraft"), "Missing command in plugin.yml");
-         command.setExecutor(ignoreCommand);
-         command.setTabCompleter(ignoreCommand);
+         var command = java.util.Objects.requireNonNull(getCommand("slack"), "Missing command in plugin.yml");
+         SlackCommand slackCommand = new SlackCommand(ignoreCommand, accountLinks, slackEnabled);
+         command.setExecutor(slackCommand);
+         command.setTabCompleter(slackCommand);
      }
 }

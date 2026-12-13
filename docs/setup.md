@@ -25,6 +25,13 @@ Download the plugin JAR from [Spigot](https://www.spigotmc.org/resources/slackmi
 
 The plugin cannot connect yet because its Slack tokens are blank. You will add them below.
 
+### Changes when you upgrade from 2.0.1 or earlier
+
+- `/slack` replaces `/smc` and `/slackminecraft`. The old names do not work. Update command blocks, scripts and any permission rule that names a command. `slackminecraft.admin` does not change.
+- Every player can use `/slack link` by default. See [Link a Slack account](#link-a-slack-account) to change this.
+- Your `config.yml` keeps its current message texts. To use a new default text, copy it from [the default configuration](../src/main/resources/config.yml).
+- Death messages no longer repeat the player name, because Slack shows the player as the sender.
+
 ## 2. Create your Slack app
 
 1. Open [Your Apps in Slack](https://api.slack.com/apps) and select **Create New App**.
@@ -98,20 +105,41 @@ See [the commented default configuration](../src/main/resources/config.yml) for 
 
 - `!list` lists online players.
 - `!status` or `!tps` shows player count, memory use and TPS when available on Paper. Spigot reports TPS as unavailable.
+- `!link CODE` links your Slack account to a Minecraft player. Get the code with `/slack link` in game.
+- `!unlink` removes your own link.
 
-Anyone who can post in the connected channel can use these commands. They do not grant access to the server console.
+Only you see the reply when a `!link` or `!unlink` command fails.
+
+Anyone who can post in the connected channel can use these commands. They do not grant access to the server console. Messages that start with `!link` or `!unlink` are never sent to Minecraft chat.
 
 ### In Minecraft
+
+#### Link a Slack account
+
+A link makes a player's Slack messages appear in Minecraft under their Minecraft name. Mentions of that Slack user use the same name.
+
+1. In game, run `/slack link`. The plugin shows the text `!link CODE`. Click the text to copy it.
+2. Post the text in the connected Slack channel within 10 minutes. A code works once.
+3. The plugin confirms in Slack and tells the player in game.
+4. To undo the link, run `/slack unlink` in game or post `!unlink` in Slack.
+
+A Slack user and a player each have at most one link. If either already has a link, the plugin refuses and says to unlink first. A link changes display names only. It grants no permission and does not change the ignore list. A link does not prove identity in chat: a Slack user without a link can still choose a display name that matches a player. The Slack app needs no extra scope or event.
+
+The plugin saves links in `plugins/SlackMinecraft/links.yml`. Back up this file with `config.yml`. If the file is damaged, the plugin turns linking off, logs a warning and does not change the file. Fix or remove the file and restart the server.
+
+`/slack link` and `/slack unlink` need `slackminecraft.link`, which every player has by default. Remove it from a group in your permissions plugin to stop that group from linking.
+
+#### Ignore list
 
 Use these commands to stop a player's chat and events from being sent to Slack:
 
 ```text
-/smc ignore add <playername|uuid>
-/smc ignore remove <playername|uuid>
-/smc ignore list
+/slack ignore add <playername|uuid>
+/slack ignore remove <playername|uuid>
+/slack ignore list
 ```
 
-Replace `<playername|uuid>` with a player name or UUID. Names must belong to online players or players who have joined before. `/slackminecraft` also works in place of `/smc`.
+Replace `<playername|uuid>` with a player name or UUID. Names must belong to online players or players who have joined before.
 
 These commands require `slackminecraft.admin`, which server operators have by default. If you use a permissions plugin, grant that permission to the staff who manage relay exclusions.
 
@@ -125,6 +153,7 @@ The ignore list survives a restart. Ignored players still receive incoming Slack
 | No connection to Slack | Check `slack.enabled`, both token prefixes and the channel ID. Confirm Socket Mode is enabled and the app is invited to the channel. Restart after correcting the configuration. |
 | Minecraft messages reach Slack, but Slack messages do not reach Minecraft | Check the `message.channels` event and `channels:history` scope for public channels, or `message.groups` and `groups:history` for private channels. Reinstall the app after changing scopes. |
 | A private channel does not work | Invite the app to that channel. Check `groups:read`, `groups:history` and `message.groups`. Use the channel ID in the configuration. |
+| `/slack link` says linking is unavailable | Check the server log for a warning about `links.yml`. Fix or remove the file and restart. |
 | Player names or avatars do not appear as expected | Check `chat:write.customize` and reinstall the app if you add it. |
 | User mentions do not resolve | Check `users:read`. The user list refreshes every 60 minutes by default; restart to refresh it sooner. |
 | Messages arrive slowly or are missing | Slack limits message delivery. The plugin may drop messages during a long outage or a full queue. Check the server console. Pending messages do not survive a restart. |

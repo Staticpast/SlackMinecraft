@@ -36,8 +36,12 @@ The Java sources currently share `com.mckenziejdan.slackminecraft`. These are cl
 | `SlackMinecraft` | Load configuration, register listeners and commands, and start or stop the relay. |
 | `PlayerListener` | Select Minecraft events for relay and maintain the ignored-player snapshot. |
 | `IgnoreCommand` | Check administrator permission and persist ignore-list changes. |
+| `SlackCommand` | Dispatch `/slack` sub-commands. Check the permission of `link` and `unlink`. Pass `ignore` to `IgnoreCommand`. |
+| `AccountLinks` | Own links, pending codes and failed attempts. Save links to `links.yml`. |
+| `LinkNameListener` | Refresh the stored name of a linked player on join. |
 | `SlackBot` | Own the connection, relay worker, outgoing queue, incoming scheduling and shutdown. |
 | `SlackDelivery` | Build outgoing requests, pace sends and apply retry and cooldown rules on the relay worker. |
+| `SlackMessage` | Build the text and Slack blocks of each outgoing message. |
 | `SlackDirectory` | Resolve channel names and publish complete user-cache snapshots. |
 | `MessageFormatter` | Convert mentions, links and escaped text between Minecraft and Slack. |
 | `ConfigConstants` | Name the existing configuration keys. |
@@ -51,6 +55,7 @@ Keep text conversion independent of Bukkit and network calls. Keep Slack transpo
 | Data | Location and movement |
 | --- | --- |
 | Slack tokens, channel and message settings | Stored in `plugins/SlackMinecraft/config.yml` on the server. Tokens authenticate requests to Slack. |
+| Account links | Stored in `plugins/SlackMinecraft/links.yml`: Slack user ID, player UUID and last known name. Loaded into an immutable snapshot. Pending codes and failed attempts stay in memory only. |
 | Ignored player UUIDs | Stored in the same configuration file and copied into an immutable in-memory set. |
 | User IDs and names | Read from Slack and cached in server memory. No cache file is written. |
 | Outgoing chat and events | Held in server memory, then sent to the configured Slack channel. |
@@ -65,7 +70,7 @@ This is a cross-service relay. It does not keep all community content inside the
 ### Startup
 
 1. Add missing configuration defaults while keeping existing values.
-2. Register the Minecraft listeners and administrator command.
+2. Load `links.yml`. Register the Minecraft listeners and the `/slack` command.
 3. Start the relay worker when Slack is enabled and the required token prefixes and channel are present.
 4. Resolve the channel and attempt the initial user-cache load.
 5. Start Socket Mode with `startAsync()` and send the online notification.
@@ -87,7 +92,9 @@ A channel ID avoids channel enumeration. Name lookup follows pagination. A faile
 - Ignore bot messages, unsupported message subtypes and messages outside the configured channel.
 - Schedule Minecraft work through Bukkit before returning the Slack acknowledgement.
 - Read players and broadcast chat in the scheduled task.
-- Interpret `!list`, `!status` and `!tps` as status queries. Other messages become chat.
+- Interpret `!list`, `!status` and `!tps` as status queries.
+- Treat messages that start with `!link` or `!unlink` as account commands. Run them on the Slack callback thread, reply through the outgoing queue and do not forward them. See [shaping/account-linking.md](shaping/account-linking.md).
+- Other messages become chat. A linked Slack user and mentions of that user use the linked Minecraft name.
 - Translate administrator-defined color codes in the format. Do not interpret Slack users' `&` sequences as color codes.
 
 ### Shutdown
@@ -104,7 +111,7 @@ A channel ID avoids channel enumeration. Name lookup follows pagination. A faile
 - The plugin bundles its Slack runtime dependencies. Shade relocates them to avoid collisions with server and plugin libraries.
 - Preserve service descriptors and dependency license notices when packaging.
 - `*Test` classes run under Surefire. `*IT` classes run under Failsafe after packaging.
-- Delivery tests cover exhausted retries, uncertain delivery, request formatting, pacing and interruption. Lifecycle tests run the worker through startup failure, shutdown during a send and resource cleanup failures. Ignore-command tests cover permission checks, local player lookup, configuration persistence and listener updates.
+- Delivery tests cover exhausted retries, uncertain delivery, request formatting, pacing and interruption. Lifecycle tests run the worker through startup failure, shutdown during a send and resource cleanup failures. Account-linking tests cover code expiry, reuse, the guess limit, a race for one code, conflicts, persistence, unreadable files, name replacement, command forwarding and permissions. Ignore-command tests cover permission checks, local player lookup, configuration persistence and listener updates.
 - The packaged-JAR test uses an isolated class loader. It checks bundled client loading, not an authenticated Slack exchange.
 - Live server checks are defined in [shaping/chat-bridge.md](shaping/chat-bridge.md#acceptance-checks).
 

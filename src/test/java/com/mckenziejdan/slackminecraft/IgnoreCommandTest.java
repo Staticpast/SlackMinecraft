@@ -51,7 +51,7 @@ class IgnoreCommandTest {
         when(sender.hasPermission("slackminecraft.admin")).thenReturn(false);
         try (var bukkit = mockStatic(Bukkit.class)) {
             assertTrue(run("add", "Dan"));
-            assertTrue(handler.onTabComplete(sender, command, "smc", new String[]{"ignore", "add", "D"}).isEmpty());
+            assertTrue(handler.onTabComplete(sender, command, "slack", new String[]{"ignore", "add", "D"}).isEmpty());
             assertEquals(List.of(EXISTING.toString()), ignored(config));
             verify(plugin, never()).saveConfig();
             bukkit.verifyNoInteractions();
@@ -144,9 +144,9 @@ class IgnoreCommandTest {
 
     @Test
     void invalidCommandArgumentsDoNotChangeConfiguration() {
-        handler.onCommand(sender, command, "smc", new String[]{"ignore", "add"});
-        handler.onCommand(sender, command, "smc", new String[]{"ignore", "remove"});
-        handler.onCommand(sender, command, "smc", new String[]{"ignore", "unknown"});
+        handler.onCommand(sender, command, "slack", new String[]{"ignore", "add"});
+        handler.onCommand(sender, command, "slack", new String[]{"ignore", "remove"});
+        handler.onCommand(sender, command, "slack", new String[]{"ignore", "unknown"});
         assertEquals(List.of(EXISTING.toString()), ignored(config));
         verify(plugin, never()).saveConfig();
     }
@@ -158,7 +158,7 @@ class IgnoreCommandTest {
         when(player.getName()).thenReturn("Dan");
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getOfflinePlayer(EXISTING)).thenReturn(player);
-            handler.onCommand(sender, command, "smc", new String[]{"ignore", "list"});
+            handler.onCommand(sender, command, "slack", new String[]{"ignore", "list"});
         }
         verify(sender).sendMessage(contains(EXISTING + " (Dan)"));
         verify(sender).sendMessage(contains("invalid-entry"));
@@ -166,7 +166,7 @@ class IgnoreCommandTest {
     }
 
     private boolean run(String operation, String player) {
-        return handler.onCommand(sender, command, "smc", new String[]{"ignore", operation, player});
+        return handler.onCommand(sender, command, "slack", new String[]{"ignore", operation, player});
     }
 
     private static List<String> ignored(YamlConfiguration configuration) {

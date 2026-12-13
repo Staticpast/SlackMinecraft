@@ -22,19 +22,19 @@ i18n:
   # Name used by the bot when posting messages (e.g., server status)
   botName: "Minecraft"
   # Message sent to Slack when the bot connects
-  connected: ":white_check_mark: Online"
+  connected: ":large_green_circle: Server online"
   # Message sent to Slack when the bot disconnects
-  disconnected: ":x: Offline"
+  disconnected: ":red_circle: Server offline"
   # Message format for player joins
   joinedGame: "_Joined the game_"
   # Message format for player quits
   leftGame: "_Left the game_"
   # Prefix for advancement messages
-  advancementDone: ":trophy: Has made the advancement "
-  # Prefix for player death messages (followed by Minecraft's death message)
+  advancementDone: ":trophy: Made the advancement "
+  # Prefix for player death messages (followed by Minecraft's death message without the player name)
   death: ":skull: "
   # Prefix for command messages (if options.echoCommands is true)
-  commandExecuted: ":warning: Executed command: "
+  commandExecuted: ":keyboard: Ran "
 
   # Two string placeholders: Slack display name, then message text
   slackToMinecraftFormat: "[Slack] <%s> %s"

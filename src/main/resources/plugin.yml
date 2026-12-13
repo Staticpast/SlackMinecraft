@@ -6,12 +6,13 @@ api-version: '26.2'
 description: Bidirectional Minecraft and Slack chat bridge using Socket Mode.
 website: https://github.com/Staticpast/SlackMinecraft
 commands:
-  slackminecraft:
-    description: Manage players excluded from the Slack relay.
-    aliases: [smc]
-    usage: /<command> ignore <add|remove|list> [playername|uuid]
-    permission: slackminecraft.admin
+  slack:
+    description: Link your Slack account, or manage players excluded from the Slack relay.
+    usage: /<command> <link|unlink|ignore> [add|remove|list] [playername|uuid]
 permissions:
   slackminecraft.admin:
     description: Manage the Slack relay ignore list.
     default: op
+  slackminecraft.link:
+    description: Link or unlink your own Slack account. A link changes display names only.
+    default: true

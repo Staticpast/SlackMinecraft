@@ -4,15 +4,19 @@ import org.bukkit.advancement.Advancement;
 import org.bukkit.advancement.AdvancementDisplay;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class PlayerListenerTest {
@@ -67,6 +71,33 @@ class PlayerListenerTest {
         Advancement advancement = mock(Advancement.class);
         listener.onPlayerAdvancement(new PlayerAdvancementDoneEvent(player, advancement));
         verifyNoInteractions(bot);
+    }
+    @Test void joinsAndQuitsAreNotices() {
+        config.set(ConfigConstants.I18N_JOINED_GAME, "joined");
+        config.set(ConfigConstants.I18N_LEFT_GAME, "left");
+        listener.onPlayerJoin(new PlayerJoinEvent(player, ""));
+        listener.onPlayerQuit(new PlayerQuitEvent(player, ""));
+        verify(bot).sendNotice(eq("joined"), eq("Dan"), anyString());
+        verify(bot).sendNotice(eq("left"), eq("Dan"), anyString());
+        verifyNoMoreInteractions(bot);
+    }
+    @Test void deathMessageDoesNotRepeatThePlayerName() {
+        when(player.getName()).thenReturn("Steve");
+        config.set(ConfigConstants.I18N_DEATH, ":skull: ");
+        assertEquals(":skull: Was slain by Zombie", deathText("Dan was slain by Zombie"));
+        assertEquals(":skull: Was slain by Zombie", deathText("\u00a7cSteve was slain by Zombie"));
+        assertEquals(":skull: Danny was slain by Zombie", deathText("Danny was slain by Zombie"));
+        assertEquals(":skull: A zombie got Dan", deathText("A zombie got Dan"));
+    }
+    private String deathText(String deathMessage) {
+        clearInvocations(bot);
+        PlayerDeathEvent event = mock(PlayerDeathEvent.class);
+        when(event.getEntity()).thenReturn(player);
+        when(event.getDeathMessage()).thenReturn(deathMessage);
+        listener.onPlayerDeath(event);
+        var text = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(bot).sendMessage(text.capture(), eq("Dan"), anyString());
+        return text.getValue();
     }
     @Test void usesAnnouncedAdvancementTitle() {
         Advancement advancement = mock(Advancement.class);

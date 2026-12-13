@@ -2,21 +2,28 @@ package com.mckenziejdan.slackminecraft;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
+import com.slack.api.methods.SlackApiTextResponse;
+import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
+import com.slack.api.model.block.LayoutBlock;
 import org.bukkit.ChatColor;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
 final class SlackDelivery {
-    record Message(String text, String username, String icon) {}
     record Settings(String channelId, String botName, String botIcon, String playerIconFallback, boolean debug) {}
 
     interface Timing {
         long nanoTime();
         void sleep(long nanos) throws InterruptedException;
+    }
+
+    private interface Post {
+        SlackApiTextResponse send() throws IOException, SlackApiException;
     }
 
     private static final Timing SYSTEM_TIMING = new Timing() {
@@ -48,30 +55,44 @@ final class SlackDelivery {
         this.timing = timing;
     }
 
-    void send(Message message) throws InterruptedException {
+    void send(SlackMessage message) throws InterruptedException {
         send(message, false);
     }
 
     void sendOffline(String text) throws InterruptedException {
         // Shutdown makes one best-effort attempt without waiting for the outgoing backlog or cooldown.
         nextSendNanos = 0;
-        send(new Message(text, null, null), true);
+        send(SlackMessage.notice(text, null, null), true);
     }
 
-    private void send(Message message, boolean offline) throws InterruptedException {
+    /** Builds the request once, so that every retry sends the same request. */
+    private Post prepare(String onlyFor, String text, List<LayoutBlock> blocks, String username, String icon) {
+        // Null leaves the blocks out of the request.
+        List<LayoutBlock> optionalBlocks = blocks.isEmpty() ? null : blocks;
+        if (onlyFor != null) {
+            var request = ChatPostEphemeralRequest.builder().channel(settings.channelId()).user(onlyFor)
+                    .text(text).blocks(optionalBlocks).username(username).iconUrl(icon).build();
+            return () -> api.chatPostEphemeral(request);
+        }
+        var request = ChatPostMessageRequest.builder().channel(settings.channelId())
+                .text(text).blocks(optionalBlocks).username(username).iconUrl(icon)
+                .unfurlLinks(false).unfurlMedia(false).build();
+        return () -> api.chatPostMessage(request);
+    }
+
+    private void send(SlackMessage message, boolean offline) throws InterruptedException {
         if (message.text() == null || message.text().isBlank() || (!offline && stopping.getAsBoolean())) return;
         String text = MessageFormatter.toSlack(ChatColor.stripColor(message.text()), directory.userIds());
-        var request = ChatPostMessageRequest.builder().channel(settings.channelId()).text(text)
-                .username(ChatColor.stripColor(message.username() == null ? settings.botName() : message.username()))
-                .iconUrl(message.username() == null ? settings.botIcon()
-                        : message.icon() == null ? settings.playerIconFallback() : message.icon())
-                .unfurlLinks(false).unfurlMedia(false).build();
+        String username = ChatColor.stripColor(message.username() == null ? settings.botName() : message.username());
+        String icon = message.username() == null ? settings.botIcon()
+                : message.icon() == null ? settings.playerIconFallback() : message.icon();
+        Post post = prepare(message.onlyFor(), text, message.blocks(text), username, icon);
         for (int attempt = 0; attempt < 3; attempt++) {
             long delay = nextSendNanos - timing.nanoTime();
             if (delay > 0) timing.sleep(delay);
             if (!offline && stopping.getAsBoolean()) return;
             try {
-                var response = api.chatPostMessage(request);
+                SlackApiTextResponse response = post.send();
                 if (!response.isOk()) logger.warning("Slack rejected a message: " + response.getError());
                 else if (settings.debug()) logger.info("Delivered a message to the configured Slack channel.");
                 return;

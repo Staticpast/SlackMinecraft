@@ -4,6 +4,7 @@ import com.slack.api.Slack;
 import com.slack.api.SlackConfig;
 import com.slack.api.bolt.socket_mode.SocketModeApp;
 import com.slack.api.methods.MethodsClient;
+import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
 import com.slack.api.methods.request.conversations.ConversationsListRequest;
 import com.slack.api.methods.request.users.UsersListRequest;
@@ -13,16 +14,20 @@ import com.slack.api.methods.response.users.UsersListResponse;
 import com.slack.api.model.event.MessageEvent;
 import com.slack.api.socket_mode.SocketModeClient;
 import org.bukkit.Server;
+import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
@@ -43,6 +48,8 @@ class SlackBotTest {
     private final CountDownLatch connected = new CountDownLatch(1);
     private final CountDownLatch closed = new CountDownLatch(1);
     private SlackBot bot;
+    @TempDir Path temporaryDirectory;
+    private AccountLinks links;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -65,10 +72,14 @@ class SlackBotTest {
         when(connections.createSocket(eq("xapp-test"), any())).thenReturn(socket);
         when(socket.getClient()).thenReturn(client);
         when(api.chatPostMessage(any(ChatPostMessageRequest.class))).thenReturn(success());
+        var ephemeral = new com.slack.api.methods.response.chat.ChatPostEphemeralResponse();
+        ephemeral.setOk(true);
+        when(api.chatPostEphemeral(any(ChatPostEphemeralRequest.class))).thenReturn(ephemeral);
         doAnswer(invocation -> { connected.countDown(); return null; })
                 .when(logger).info("Connected to Slack Socket Mode.");
         doAnswer(invocation -> { closed.countDown(); return null; }).when(slack).close();
-        bot = new SlackBot(plugin, "xoxb-test", "xapp-test", "C123", connections);
+        links = new AccountLinks(temporaryDirectory.resolve("links.yml"), logger);
+        bot = new SlackBot(plugin, "xoxb-test", "xapp-test", "C123", links, connections);
     }
 
     @AfterEach
@@ -140,7 +151,7 @@ class SlackBotTest {
         ConversationsListResponse failure = new ConversationsListResponse();
         failure.setError("missing_scope");
         when(api.conversationsList(any(ConversationsListRequest.class))).thenReturn(failure);
-        bot = new SlackBot(plugin, "xoxb-test", "xapp-test", "minecraft", connections);
+        bot = new SlackBot(plugin, "xoxb-test", "xapp-test", "minecraft", links, connections);
         bot.start();
         awaitCleanup();
         verify(connections, never()).createSocket(anyString(), any());
@@ -262,6 +273,114 @@ class SlackBotTest {
         awaitCleanup();
         verify(socket).close();
         verify(client).close();
+    }
+
+    @Test
+    void linkedUserAppearsUnderMinecraftNameIncludingMentions() throws Exception {
+        startBot();
+        link("U123", UUID.randomUUID(), "Steve");
+        bot.handleIncoming(message("hi <@U123> and <@U999>"));
+        runScheduledTask();
+        verify(server).broadcastMessage("[Slack] <Steve> hi @Steve and @U999");
+    }
+
+    @Test
+    void accountCommandsAreNeverForwardedToMinecraftEvenWhenMalformedOrWrong() throws Exception {
+        startBot();
+        for (String text : List.of("!link", "!link ", "!LINK nope", "!link a b", "!linkx", "!link AAAAAA", "!unlink",
+                "!unlink now", " !Unlink ", "!link\nAAAAAA")) {
+            bot.handleIncoming(message(text));
+        }
+        verifyNoInteractions(scheduler);
+        verify(server, never()).broadcastMessage(anyString());
+    }
+
+    @Test
+    void linkCommandLinksConfirmsInSlackAndTellsTheOnlinePlayer() throws Exception {
+        startBot();
+        UUID uuid = UUID.randomUUID();
+        String code = links.issueCode(uuid, "Steve").code();
+        bot.handleIncoming(message("!link " + code));
+        assertEquals("Steve", links.playerName("U123"));
+        assertTrue(awaitSlackText().contains("U123 is now linked to `Steve`"));
+        Player player = mock(Player.class);
+        when(server.getPlayer(uuid)).thenReturn(player);
+        runScheduledTask();
+        ArgumentCaptor<String> told = ArgumentCaptor.forClass(String.class);
+        verify(player).sendMessage(told.capture());
+        assertTrue(told.getValue().contains("U123") && told.getValue().contains("/slack unlink"));
+        verify(server, never()).broadcastMessage(anyString());
+    }
+
+    @Test
+    void unlinkCommandRemovesOnlyThePostersLink() throws Exception {
+        startBot();
+        link("U123", UUID.randomUUID(), "Steve");
+        link("U456", UUID.randomUUID(), "Alex");
+        bot.handleIncoming(message("!unlink"));
+        assertNull(links.playerName("U123"));
+        assertEquals("Alex", links.playerName("U456"));
+        assertTrue(awaitSlackText().contains("U123 is no longer linked to `Steve`"));
+    }
+
+    @Test
+    void wrongCodeRepliesAndLockoutRepliesOnce() throws Exception {
+        startBot();
+        for (int i = 0; i < 10; i++) bot.handleIncoming(message("!link ZZZZZ" + i));
+        verifyNoInteractions(scheduler);
+        ArgumentCaptor<ChatPostEphemeralRequest> replies = ArgumentCaptor.forClass(ChatPostEphemeralRequest.class);
+        // Five failure replies, of which the last is the lockout notice, and nothing more.
+        verify(api, timeout(15000).times(5)).chatPostEphemeral(replies.capture());
+        assertTrue(replies.getAllValues().get(4).getText().contains("Too many wrong codes"));
+        assertTrue(replies.getAllValues().stream().allMatch(r -> r.getUser().equals("U123") && r.getChannel().equals("C123")));
+        Thread.sleep(1500);
+        verify(api, times(5)).chatPostEphemeral(any(ChatPostEphemeralRequest.class));
+        // The channel sees only the online notice.
+        verify(api, times(1)).chatPostMessage(any(ChatPostMessageRequest.class));
+    }
+
+    @Test
+    void listAndOnlineNoticeHaveBlocksAndPlainText() throws Exception {
+        startBot();
+        Player first = mock(Player.class);
+        Player second = mock(Player.class);
+        when(first.getName()).thenReturn("Zed_");
+        when(second.getName()).thenReturn("alex");
+        doReturn(List.of(first, second)).when(server).getOnlinePlayers();
+        bot.handleIncoming(message("!list"));
+        runScheduledTask();
+        assertEquals("2 players online: alex, Zed_", awaitSlackText());
+        ArgumentCaptor<ChatPostMessageRequest> posts = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
+        verify(api, times(2)).chatPostMessage(posts.capture());
+        assertEquals(List.of("context"), posts.getAllValues().get(0).getBlocks().stream().map(b -> b.getType()).toList());
+        assertEquals(List.of("section", "context"), posts.getAllValues().get(1).getBlocks().stream().map(b -> b.getType()).toList());
+    }
+
+    @Test
+    void statusTextReportsPlayersTpsAndMemory() throws Exception {
+        startBot();
+        doReturn(List.of()).when(server).getOnlinePlayers();
+        when(server.getMaxPlayers()).thenReturn(20);
+        bot.handleIncoming(message("!status"));
+        runScheduledTask();
+        String text = awaitSlackText();
+        assertTrue(text.matches("Server status\\. Players: 0 of 20\\. TPS: Not available on this server\\. Memory: \\d+ of \\d+ MB used\\."), text);
+    }
+
+    private void link(String slackId, UUID uuid, String name) {
+        assertEquals(AccountLinks.RedeemOutcome.LINKED, links.redeem(slackId, links.issueCode(uuid, name).code()).outcome());
+    }
+
+    private void runScheduledTask() {
+        ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runTask(eq(plugin), task.capture());
+        task.getValue().run();
+    }
+
+    private String awaitSlackText() throws Exception {
+        ArgumentCaptor<ChatPostMessageRequest> posts = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
+        verify(api, timeout(5000).times(2)).chatPostMessage(posts.capture());
+        return posts.getAllValues().get(1).getText();
     }
 
     private void startBot() throws InterruptedException {

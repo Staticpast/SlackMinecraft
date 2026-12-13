@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class IgnoreCommand implements CommandExecutor, TabCompleter {
+    static final String ADMIN_PERMISSION = "slackminecraft.admin";
 
     private final SlackMinecraft plugin;
     private final PlayerListener playerListener; // Need this to reload the internal list
@@ -25,7 +26,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("slackminecraft.admin")) {
+        if (!sender.hasPermission(ADMIN_PERMISSION)) {
             sender.sendMessage(ChatColor.RED + "You do not have permission to use this command.");
             return true;
         }
@@ -62,7 +63,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
 
     private void handleAdd(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage(ChatColor.RED + "Usage: /" + (sender instanceof Player ? "smc" : "slackminecraft") + " ignore add <playername|uuid>");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack ignore add <playername|uuid>");
             return;
         }
         String playerName = args[2];
@@ -91,7 +92,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
 
     private void handleRemove(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage(ChatColor.RED + "Usage: /" + (sender instanceof Player ? "smc" : "slackminecraft") + " ignore remove <playername|uuid>");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack ignore remove <playername|uuid>");
             return;
         }
         String playerName = args[2];
@@ -160,7 +161,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
         List<String> completions = new ArrayList<>();
         List<String> possibilities = new ArrayList<>();
 
-        if (!sender.hasPermission("slackminecraft.admin")) {
+        if (!sender.hasPermission(ADMIN_PERMISSION)) {
             return completions; // Empty list
         }
 
