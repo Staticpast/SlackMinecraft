@@ -54,7 +54,7 @@ public class PlayerListener implements Listener {
         String playerName = playerJoinEvent.getPlayer().getDisplayName();
         String icon = "https://www.mc-heads.net/avatar/" + playerJoinEvent.getPlayer().getUniqueId();
 
-        slackBot.sendMessage(plugin.getConfig().getString(ConfigConstants.I18N_JOINED_GAME), playerName, icon);
+        slackBot.sendNotice(plugin.getConfig().getString(ConfigConstants.I18N_JOINED_GAME), playerName, icon);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -64,7 +64,7 @@ public class PlayerListener implements Listener {
         String playerName = playerQuitEvent.getPlayer().getDisplayName();
         String icon = "https://www.mc-heads.net/avatar/" + playerQuitEvent.getPlayer().getUniqueId();
 
-        slackBot.sendMessage(plugin.getConfig().getString(ConfigConstants.I18N_LEFT_GAME), playerName, icon);
+        slackBot.sendNotice(plugin.getConfig().getString(ConfigConstants.I18N_LEFT_GAME), playerName, icon);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

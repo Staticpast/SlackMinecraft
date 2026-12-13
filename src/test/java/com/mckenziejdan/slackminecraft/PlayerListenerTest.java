@@ -8,6 +8,8 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.HashSet;
@@ -69,6 +71,15 @@ class PlayerListenerTest {
         Advancement advancement = mock(Advancement.class);
         listener.onPlayerAdvancement(new PlayerAdvancementDoneEvent(player, advancement));
         verifyNoInteractions(bot);
+    }
+    @Test void joinsAndQuitsAreNotices() {
+        config.set(ConfigConstants.I18N_JOINED_GAME, "joined");
+        config.set(ConfigConstants.I18N_LEFT_GAME, "left");
+        listener.onPlayerJoin(new PlayerJoinEvent(player, ""));
+        listener.onPlayerQuit(new PlayerQuitEvent(player, ""));
+        verify(bot).sendNotice(eq("joined"), eq("Dan"), anyString());
+        verify(bot).sendNotice(eq("left"), eq("Dan"), anyString());
+        verifyNoMoreInteractions(bot);
     }
     @Test void deathMessageDoesNotRepeatThePlayerName() {
         when(player.getName()).thenReturn("Steve");

@@ -340,7 +340,7 @@ class SlackBotTest {
     }
 
     @Test
-    void listCountsPlayersAndProtectsNamesFromSlackFormatting() throws Exception {
+    void listAndOnlineNoticeHaveBlocksAndPlainText() throws Exception {
         startBot();
         Player first = mock(Player.class);
         Player second = mock(Player.class);
@@ -349,18 +349,22 @@ class SlackBotTest {
         doReturn(List.of(first, second)).when(server).getOnlinePlayers();
         bot.handleIncoming(message("!list"));
         runScheduledTask();
-        assertEquals("*2 players online:* `alex`, `Zed_`", awaitSlackText());
+        assertEquals("2 players online: alex, Zed_", awaitSlackText());
+        ArgumentCaptor<ChatPostMessageRequest> posts = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
+        verify(api, times(2)).chatPostMessage(posts.capture());
+        assertEquals(List.of("context"), posts.getAllValues().get(0).getBlocks().stream().map(b -> b.getType()).toList());
+        assertEquals(List.of("section", "context"), posts.getAllValues().get(1).getBlocks().stream().map(b -> b.getType()).toList());
     }
 
     @Test
-    void statusReportsPlayersTpsAndMemoryOnSeparateLines() throws Exception {
+    void statusTextReportsPlayersTpsAndMemory() throws Exception {
         startBot();
         doReturn(List.of()).when(server).getOnlinePlayers();
         when(server.getMaxPlayers()).thenReturn(20);
         bot.handleIncoming(message("!status"));
         runScheduledTask();
         String text = awaitSlackText();
-        assertTrue(text.matches("(?s)\\*Server status\\*\n. Players: 0 of 20\n. TPS: [^\n]+\n. Memory: \\d+ of \\d+ MB used"), text);
+        assertTrue(text.matches("Server status: 0 of 20 players, TPS not available, \\d+ of \\d+ MB memory used"), text);
     }
 
     private void link(String slackId, UUID uuid, String name) {

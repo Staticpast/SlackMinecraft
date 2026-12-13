@@ -47,6 +47,14 @@ Account linking adds `/slack link`, `/slack unlink`, `!link` and `!unlink`. See 
 
 See [architecture.md](../architecture.md#data-and-network-boundaries) for the complete data boundary.
 
+## Slack presentation
+
+- Chat, deaths and advancements are normal messages from the player.
+- Join, quit, online and offline notices use a context block, which Slack shows small and grey.
+- `!list` and `!status` use section and context blocks.
+- Every message with blocks also has text. Slack uses the text for notifications and screen readers.
+- The blocks have no buttons. A button needs Interactivity in the Slack app settings.
+
 ## Outside the scope
 
 - Multiple Slack channels or workspaces.

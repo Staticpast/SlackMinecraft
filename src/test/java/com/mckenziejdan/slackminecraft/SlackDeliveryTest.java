@@ -130,7 +130,7 @@ class SlackDeliveryTest {
         users.setMembers(List.of(user));
         when(api.usersList(any(UsersListRequest.class))).thenReturn(users);
         directory.refresh(api);
-        delivery.send(new SlackDelivery.Message("§aHi @dan & <!channel>", "§bPlayer", "player-icon"));
+        delivery.send(new SlackDelivery.Message("§aHi @dan & <!channel>", "§bPlayer", "player-icon", SlackLayout.PLAIN, null));
         ArgumentCaptor<ChatPostMessageRequest> request = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
         verify(api).chatPostMessage(request.capture());
         assertEquals("C123", request.getValue().getChannel());
@@ -144,7 +144,7 @@ class SlackDeliveryTest {
     @Test
     void botAndPlayerFallbackIconsStayDistinct() throws Exception {
         send("bot");
-        delivery.send(new SlackDelivery.Message("player", "Player", null));
+        delivery.send(new SlackDelivery.Message("player", "Player", null, SlackLayout.PLAIN, null));
         ArgumentCaptor<ChatPostMessageRequest> requests = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
         verify(api, times(2)).chatPostMessage(requests.capture());
         assertEquals("Minecraft", requests.getAllValues().get(0).getUsername());
@@ -200,7 +200,7 @@ class SlackDeliveryTest {
     }
 
     private void send(String text) throws InterruptedException {
-        delivery.send(new SlackDelivery.Message(text, null, null));
+        delivery.send(new SlackDelivery.Message(text, SlackLayout.PLAIN));
     }
 
     private static long seconds(long value) {

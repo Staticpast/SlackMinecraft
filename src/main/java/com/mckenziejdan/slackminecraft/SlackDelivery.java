@@ -5,17 +5,19 @@ import com.slack.api.methods.SlackApiException;
 import com.slack.api.methods.SlackApiTextResponse;
 import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
+import com.slack.api.model.block.LayoutBlock;
 import org.bukkit.ChatColor;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
 final class SlackDelivery {
     /** {@code onlyFor} is the Slack user who sees the message, or null when the whole channel sees it. */
-    record Message(String text, String username, String icon, String onlyFor) {
-        Message(String text, String username, String icon) { this(text, username, icon, null); }
+    record Message(String text, String username, String icon, SlackLayout layout, String onlyFor) {
+        Message(String text, SlackLayout layout) { this(text, null, null, layout, null); }
     }
     record Settings(String channelId, String botName, String botIcon, String playerIconFallback, boolean debug) {}
 
@@ -60,7 +62,7 @@ final class SlackDelivery {
     void sendOffline(String text) throws InterruptedException {
         // Shutdown makes one best-effort attempt without waiting for the outgoing backlog or cooldown.
         nextSendNanos = 0;
-        send(new Message(text, null, null), true);
+        send(new Message(text, SlackLayout.QUIET), true);
     }
 
     private void send(Message message, boolean offline) throws InterruptedException {
@@ -69,7 +71,9 @@ final class SlackDelivery {
         String username = ChatColor.stripColor(message.username() == null ? settings.botName() : message.username());
         String icon = message.username() == null ? settings.botIcon()
                 : message.icon() == null ? settings.playerIconFallback() : message.icon();
+        List<LayoutBlock> blocks = message.layout().blocks(text);
         var request = ChatPostMessageRequest.builder().channel(settings.channelId()).text(text)
+                .blocks(blocks.isEmpty() ? null : blocks)
                 .username(username).iconUrl(icon).unfurlLinks(false).unfurlMedia(false).build();
         var privateRequest = message.onlyFor() == null ? null : ChatPostEphemeralRequest.builder()
                 .channel(settings.channelId()).user(message.onlyFor()).text(text).username(username).iconUrl(icon).build();

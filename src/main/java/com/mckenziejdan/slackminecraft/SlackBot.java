@@ -138,7 +138,7 @@ public class SlackBot {
             if (stopping.get()) return;
             connected = true;
             plugin.getLogger().info("Connected to Slack Socket Mode.");
-            delivery.send(new SlackDelivery.Message(connectedMessage, null, null));
+            delivery.send(new SlackDelivery.Message(connectedMessage, SlackLayout.QUIET));
             long nextRefresh = System.nanoTime() + TimeUnit.MINUTES.toNanos(Math.max(1, refreshMinutes));
             while (!stopping.get()) {
                 SlackDelivery.Message message = outgoing.poll(1, TimeUnit.SECONDS);
@@ -196,14 +196,13 @@ public class SlackBot {
                 if (stopping.get()) return;
                 switch (message.trim().toLowerCase(Locale.ROOT)) {
                     case "!list" -> {
-                        // Code formatting keeps Slack from reading the underscores in a name as italics.
                         List<String> names = plugin.getServer().getOnlinePlayers().stream().map(Player::getName)
-                                .sorted(String.CASE_INSENSITIVE_ORDER).map(name -> "`" + name + "`").toList();
-                        sendMessage(names.isEmpty() ? "Nobody is online right now."
-                                : "*" + names.size() + (names.size() == 1 ? " player" : " players") + " online:* "
-                                + String.join(", ", names), null, null);
+                                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+                        enqueue(names.isEmpty() ? new SlackDelivery.Message("Nobody is online right now.", SlackLayout.PLAIN)
+                                : new SlackDelivery.Message(SlackLayout.playerCount(names.size()) + ": " + String.join(", ", names),
+                                        SlackLayout.playerList(names)));
                     }
-                    case "!tps", "!status" -> sendMessage(serverStatus(), null, null);
+                    case "!tps", "!status" -> enqueue(serverStatus());
                     default -> {
                         // Translate color codes only in the administrator-controlled format.
                         String format = ChatColor.translateAlternateColorCodes('&', incomingFormat);
@@ -276,7 +275,7 @@ public class SlackBot {
 
     // Errors and help concern one person, so the rest of the channel does not see them.
     private void replyOnlyTo(String slackId, String text) {
-        enqueue(new SlackDelivery.Message(text, null, null, slackId));
+        enqueue(new SlackDelivery.Message(text, null, null, SlackLayout.PLAIN, slackId));
     }
 
     private void tellPlayer(java.util.UUID uuid, String text) {
@@ -296,26 +295,34 @@ public class SlackBot {
         return text.replaceAll("[\u00a7\\p{Cntrl}]", "");
     }
 
-    private String serverStatus() {
-        String tps = "not available on this server";
+    private SlackDelivery.Message serverStatus() {
+        double[] tps = null;
         try {
             // Paper exposes getTPS(); Spigot does not. Keep the plugin loadable on both.
             double[] values = (double[]) plugin.getServer().getClass().getMethod("getTPS").invoke(plugin.getServer());
-            if (values.length >= 3) tps = String.format(Locale.ROOT,
-                    "%.1f over 1 min, %.1f over 5 min, %.1f over 15 min (20 is full speed)",
-                    Math.min(20, values[0]), Math.min(20, values[1]), Math.min(20, values[2]));
+            // Paper can report slightly more than 20 while it catches up.
+            if (values.length >= 3) tps = new double[]{Math.min(20, values[0]), Math.min(20, values[1]), Math.min(20, values[2])};
         } catch (ReflectiveOperationException | ClassCastException ignored) {
             // This is an optional Paper extension.
         }
         Runtime runtime = Runtime.getRuntime();
         long used = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024;
-        return "*Server status*\n\u2022 Players: " + plugin.getServer().getOnlinePlayers().size() + " of "
-                + plugin.getServer().getMaxPlayers() + "\n\u2022 TPS: " + tps
-                + "\n\u2022 Memory: " + used + " of " + runtime.maxMemory() / 1024 / 1024 + " MB used";
+        long max = runtime.maxMemory() / 1024 / 1024;
+        int players = plugin.getServer().getOnlinePlayers().size();
+        int maxPlayers = plugin.getServer().getMaxPlayers();
+        String text = "Server status: " + players + " of " + maxPlayers + " players, "
+                + (tps == null ? "TPS not available" : String.format(Locale.ROOT, "%.1f TPS", tps[0]))
+                + ", " + used + " of " + max + " MB memory used";
+        return new SlackDelivery.Message(text, SlackLayout.status(players, maxPlayers, tps, used, max));
     }
 
     public void sendMessage(String text, String username, String icon) {
-        enqueue(new SlackDelivery.Message(text, username, icon));
+        enqueue(new SlackDelivery.Message(text, username, icon, SlackLayout.PLAIN, null));
+    }
+
+    /** Sends a notice that Slack shows smaller than chat. */
+    public void sendNotice(String text, String username, String icon) {
+        enqueue(new SlackDelivery.Message(text, username, icon, SlackLayout.QUIET, null));
     }
 
     private void enqueue(SlackDelivery.Message message) {
