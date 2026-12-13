@@ -18,7 +18,6 @@ SlackMinecraft connects a Spigot/Paper server with a Slack channel. Read [docs/p
 - [docs/architecture.md](docs/architecture.md): constraints, class responsibilities, data boundaries, runtime and open decisions.
 - [docs/conventions.md](docs/conventions.md): organisation, naming, tests and commits. Read it before changing code.
 - [docs/setup.md](docs/setup.md): installation, Slack configuration and troubleshooting.
-- [docs/adr/](docs/adr/): significant decisions and their reasons.
 - [docs/shaping/](docs/shaping/): feature scope and acceptance checks.
 
 Read the relevant architecture constraints before designing a change. Resolve an open decision only when the requested work depends on it. Do not treat a proposal as an approved requirement.

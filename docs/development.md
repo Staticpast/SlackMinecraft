@@ -7,7 +7,7 @@
 | `src/main/java/com/mckenziejdan/slackminecraft/` | Plugin lifecycle, Minecraft events, Slack relay and ignore commands. |
 | `src/main/resources/` | Plugin descriptor and default configuration. |
 | `src/test/java/com/mckenziejdan/slackminecraft/` | Regression tests and packaged-JAR checks. |
-| `docs/` | Product, architecture, conventions, setup, ADRs and feature shaping. |
+| `docs/` | Product, architecture, conventions, setup and feature shaping. |
 | `.github/` | Build workflow and dependency updates. |
 | `pom.xml` | Dependencies, compilation, tests and JAR packaging. |
 | `mise.toml` | Local tool versions and development tasks. |
@@ -90,4 +90,4 @@ This command does not upload to Spigot. Perform the [live server checks](shaping
 - [docs/conventions.md](conventions.md) states how to organise, name, test and commit code.
 - [docs/architecture.md](architecture.md) states the runtime constraints, data boundaries and open decisions.
 - [AGENTS.md](../AGENTS.md) gives AI agents the constraints and writing rules. [CLAUDE.md](../CLAUDE.md) points to the same instructions.
-- [docs/adr/](adr/) records significant decisions. [docs/shaping/](shaping/) defines feature scope and acceptance checks.
+- [docs/shaping/](shaping/) defines feature scope and acceptance checks.

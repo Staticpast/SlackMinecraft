@@ -3,7 +3,7 @@
 ## Constraints
 
 - **One plugin inside the server.** SlackMinecraft runs in the Spigot/Paper JVM. It must not require a separate service or database.
-- **Minecraft 26.4 and Java 25.** The build targets the Spigot 26.4 API. Paper extensions must remain optional. See [ADR 0003](adr/0003-target-minecraft-26-4.md).
+- **Minecraft 26.4 and Java 25.** The build targets the Spigot 26.4 API. Paper extensions must remain optional.
 - **The server connects to Slack.** Socket Mode uses an outbound WebSocket connection. The plugin does not expose an HTTP endpoint.
 - **Network work stays off the server thread.** Slack calls, retries and queue waits run on the relay worker. Incoming Slack handlers schedule Minecraft broadcasts and player queries on the server thread.
 - **Queues and waits have limits.** A Slack failure must not create an unlimited outgoing backlog or an unlimited wait on the server thread.
@@ -110,7 +110,7 @@ A channel ID avoids channel enumeration. Name lookup follows pagination. A faile
 
 ## Releases
 
-`mise run release -- <version>` builds and verifies locally, then uses GitHub CLI to create a release with its JAR and notes. It requires a clean `dev` checkout that matches `origin/dev`. The release targets that exact commit. It does not require GitHub Actions. See [the release guide](development.md#release-from-your-computer) and [ADR 0002](adr/0002-build-releases-locally.md).
+`mise run release -- <version>` builds and verifies locally, then uses GitHub CLI to create a release with its JAR and notes. It requires a clean `dev` checkout that matches `origin/dev`. The release targets that exact commit. It does not require GitHub Actions. See [the release guide](development.md#release-from-your-computer).
 
 ## Open decisions
 
@@ -119,7 +119,7 @@ These decisions have no agreed policy in this repo. Resolve the relevant decisio
 - **Release signing.** The local release command uploads the tested JAR. Artifact signing and attestations are not configured.
 - **Formatting and static analysis.** EditorConfig sets editor defaults. A Java formatter and a CI formatting or static-analysis check are not selected.
 
-Record significant decisions in [adr/](adr/). Treat durable delivery, more Slack channels and additional server platforms as new feature proposals, not implied requirements.
+Treat durable delivery, more Slack channels and additional server platforms as new feature proposals, not implied requirements.
 
 ## Status
 
