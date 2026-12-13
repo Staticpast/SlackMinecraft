@@ -24,7 +24,6 @@ import java.util.Locale;
  */
 final class SlackCommand implements CommandExecutor, TabCompleter {
     static final String LINK_PERMISSION = "slackminecraft.link";
-    private static final String ADMIN_PERMISSION = "slackminecraft.admin";
 
     private final IgnoreCommand ignoreCommand;
     private final AccountLinks links;
@@ -63,10 +62,11 @@ final class SlackCommand implements CommandExecutor, TabCompleter {
         switch (issued.outcome()) {
             case ISSUED -> {
                 player.spigot().sendMessage(linkInstruction("!link " + issued.code()));
-                sender.sendMessage(ChatColor.YELLOW + "The code works once and expires in 10 minutes. Anyone in the channel can see it.");
+                sender.sendMessage(ChatColor.YELLOW + "The code works once and expires in "
+                        + AccountLinks.CODE_LIFETIME_MINUTES + " minutes. Anyone in the channel can see it.");
             }
             case ALREADY_LINKED -> sender.sendMessage(ChatColor.RED + "You are already linked to a Slack account. Run /slack unlink first.");
-            case UNAVAILABLE -> sender.sendMessage(unavailable());
+            case UNAVAILABLE -> sender.sendMessage(ChatColor.RED + AccountLinks.UNAVAILABLE_TEXT);
         }
     }
 
@@ -92,7 +92,7 @@ final class SlackCommand implements CommandExecutor, TabCompleter {
         switch (links.unlinkPlayer(player.getUniqueId()).outcome()) {
             case REMOVED -> sender.sendMessage(ChatColor.GREEN + "Your Slack account is no longer linked.");
             case NOT_LINKED -> sender.sendMessage(ChatColor.YELLOW + "You have no linked Slack account.");
-            case UNAVAILABLE -> sender.sendMessage(unavailable());
+            case UNAVAILABLE -> sender.sendMessage(ChatColor.RED + AccountLinks.UNAVAILABLE_TEXT);
         }
     }
 
@@ -109,14 +109,10 @@ final class SlackCommand implements CommandExecutor, TabCompleter {
         return player;
     }
 
-    private static String unavailable() {
-        return ChatColor.RED + "Account linking is unavailable. Ask a server administrator to check the server log.";
-    }
-
     private void sendUsage(CommandSender sender, String label) {
         List<String> usage = new ArrayList<>();
         if (sender.hasPermission(LINK_PERMISSION)) usage.add("link|unlink");
-        if (sender.hasPermission(ADMIN_PERMISSION)) usage.add("ignore <add|remove|list> [playername|uuid]");
+        if (sender.hasPermission(IgnoreCommand.ADMIN_PERMISSION)) usage.add("ignore <add|remove|list> [playername|uuid]");
         if (usage.isEmpty()) {
             sender.sendMessage(ChatColor.RED + "You do not have permission to use this command.");
             return;
@@ -129,7 +125,7 @@ final class SlackCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> possibilities = new ArrayList<>();
             if (sender.hasPermission(LINK_PERMISSION)) possibilities.addAll(List.of("link", "unlink"));
-            if (sender.hasPermission(ADMIN_PERMISSION)) possibilities.add("ignore");
+            if (sender.hasPermission(IgnoreCommand.ADMIN_PERMISSION)) possibilities.add("ignore");
             List<String> completions = new ArrayList<>();
             StringUtil.copyPartialMatches(args[0], possibilities, completions);
             Collections.sort(completions);

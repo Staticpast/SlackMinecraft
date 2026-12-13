@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import java.util.logging.Logger;
 import java.util.random.RandomGenerator;
@@ -63,11 +64,14 @@ final class AccountLinks {
     private static final class Attempts {
         int failures;
         long windowStartNanos;
-        boolean notified;
     }
 
-    static final long CODE_LIFETIME_NANOS = java.util.concurrent.TimeUnit.MINUTES.toNanos(10);
-    static final long FAILURE_WINDOW_NANOS = java.util.concurrent.TimeUnit.MINUTES.toNanos(10);
+    /** Tells a user why linking is off. Slack and Minecraft show the same text. */
+    static final String UNAVAILABLE_TEXT = "Account linking is unavailable. Ask a server administrator to check the server log.";
+    static final int CODE_LIFETIME_MINUTES = 10;
+    static final int FAILURE_WINDOW_MINUTES = 10;
+    static final long CODE_LIFETIME_NANOS = TimeUnit.MINUTES.toNanos(CODE_LIFETIME_MINUTES);
+    static final long FAILURE_WINDOW_NANOS = TimeUnit.MINUTES.toNanos(FAILURE_WINDOW_MINUTES);
     static final int MAX_FAILURES = 5;
     static final int MAX_PENDING_CODES = 256;
     static final int MAX_TRACKED_USERS = 512;
@@ -112,18 +116,6 @@ final class AccountLinks {
         String cleaned = UNSAFE_NAME_CHARACTER.matcher(raw).replaceAll("_");
         if (cleaned.length() > 32) cleaned = cleaned.substring(0, 32);
         return cleaned.isEmpty() ? null : cleaned;
-    }
-
-    boolean isAvailable() {
-        return readable;
-    }
-
-    Link bySlack(String slackId) {
-        return snapshot.bySlack().get(slackId);
-    }
-
-    Link byPlayer(UUID player) {
-        return snapshot.byPlayer().get(player);
     }
 
     /** Returns the linked player name for a Slack user, or null when the user is not linked. */
@@ -237,11 +229,8 @@ final class AccountLinks {
             attemptsBySlackUser.put(slackId, attempts);
         }
         attempts.failures++;
-        if (attempts.failures >= MAX_FAILURES && !attempts.notified) {
-            attempts.notified = true;
-            return new Redeemed(RedeemOutcome.LOCKED, null);
-        }
-        return new Redeemed(RedeemOutcome.INVALID_CODE, null);
+        // redeem() refuses a locked user before this point, so a user gets LOCKED once in a window.
+        return new Redeemed(attempts.failures >= MAX_FAILURES ? RedeemOutcome.LOCKED : RedeemOutcome.INVALID_CODE, null);
     }
 
     // Callers hold the lock.

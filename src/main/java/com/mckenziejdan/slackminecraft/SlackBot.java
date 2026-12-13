@@ -34,8 +34,6 @@ public class SlackBot {
         }
     };
 
-    private static final String LINKING_UNAVAILABLE = "Account linking is not available right now. Ask a server administrator to check the server log.";
-
     private final SlackMinecraft plugin;
     private final SlackDirectory directory = new SlackDirectory();
     private final AccountLinks links;
@@ -249,13 +247,14 @@ public class SlackBot {
                         + " is now linked to you. If this is not you, run /slack unlink.");
             }
             case INVALID_CODE -> replyOnlyTo(slackId, "That code is wrong or has expired. Run `/slack link` in Minecraft to get a new one.");
-            case LOCKED -> replyOnlyTo(slackId, "Too many wrong codes. Wait 10 minutes, then run `/slack link` in Minecraft to get a new one.");
+            case LOCKED -> replyOnlyTo(slackId, "Too many wrong codes. Wait " + AccountLinks.FAILURE_WINDOW_MINUTES
+                    + " minutes, then run `/slack link` in Minecraft to get a new one.");
             case LOCKED_SILENT -> { } // One notice is enough. More replies would fill the outgoing queue.
             case SLACK_ALREADY_LINKED -> replyOnlyTo(slackId, "You are already linked to `" + link.name()
                     + "`. To change this, post `!unlink`, then run `/slack link` in Minecraft to get a new code.");
             case PLAYER_ALREADY_LINKED -> replyOnlyTo(slackId, "That Minecraft player is already linked to another Slack user."
                     + " The player must run `/slack unlink`, then `/slack link` to get a new code.");
-            case UNAVAILABLE -> replyOnlyTo(slackId, LINKING_UNAVAILABLE);
+            case UNAVAILABLE -> replyOnlyTo(slackId, AccountLinks.UNAVAILABLE_TEXT);
         }
     }
 
@@ -269,7 +268,7 @@ public class SlackBot {
                         + " is no longer linked to you. Run /slack link to link again.");
             }
             case NOT_LINKED -> replyOnlyTo(slackId, "You have no linked Minecraft account. To link one, run `/slack link` in Minecraft.");
-            case UNAVAILABLE -> replyOnlyTo(slackId, LINKING_UNAVAILABLE);
+            case UNAVAILABLE -> replyOnlyTo(slackId, AccountLinks.UNAVAILABLE_TEXT);
         }
     }
 

@@ -118,7 +118,7 @@ class SlackCommandTest {
         links.redeem("U1", links.issueCode(STEVE, "Steve").code());
         Player second = player(true, false);
         run(second, "unlink");
-        assertNull(links.byPlayer(STEVE));
+        assertNull(links.issueCode(STEVE, "Steve").link());
         assertTrue(said(second).contains("no longer linked"));
     }
 
@@ -151,7 +151,6 @@ class SlackCommandTest {
         run(admin, "ignore", "add", STEVE.toString());
         verify(plugin).saveConfig();
         run(admin, "link");
-        assertNull(links.byPlayer(STEVE));
         assertNull(links.issueCode(STEVE, "Steve").link());
         assertTrue(said(admin).contains("permission"));
     }

@@ -50,12 +50,12 @@ class AccountLinksTest {
         Redeemed result = links.redeem("U1", code(STEVE, "Steve"));
         assertEquals(RedeemOutcome.LINKED, result.outcome());
         assertEquals("Steve", links.playerName("U1"));
-        assertEquals("U1", links.byPlayer(STEVE).slackId());
+        assertEquals("U1", links.issueCode(STEVE, "Steve").link().slackId());
         assertFalse(Files.exists(directory.resolve("links.yml.tmp")));
 
         AccountLinks restarted = open();
         assertEquals("Steve", restarted.playerName("U1"));
-        assertEquals(STEVE, restarted.bySlack("U1").player());
+        assertEquals(STEVE, restarted.unlinkSlack("U1").link().player());
     }
 
     @Test
@@ -71,7 +71,7 @@ class AccountLinksTest {
         String code = code(STEVE, "Steve");
         clock.addAndGet(AccountLinks.CODE_LIFETIME_NANOS);
         assertEquals(RedeemOutcome.INVALID_CODE, links.redeem("U1", code).outcome());
-        assertNull(links.byPlayer(STEVE));
+        assertNull(links.issueCode(STEVE, "Steve").link());
     }
 
     @Test
@@ -148,7 +148,7 @@ class AccountLinksTest {
                 int linked = 0;
                 for (var result : results) if (result.get(5, TimeUnit.SECONDS).outcome() == RedeemOutcome.LINKED) linked++;
                 assertEquals(1, linked);
-                long stored = java.util.stream.IntStream.range(0, 8).filter(i -> racing.bySlack("U" + i) != null).count();
+                long stored = java.util.stream.IntStream.range(0, 8).filter(i -> racing.playerName("U" + i) != null).count();
                 assertEquals(1, stored);
             } finally {
                 pool.shutdownNow();
@@ -164,7 +164,7 @@ class AccountLinksTest {
         assertEquals(RedeemOutcome.SLACK_ALREADY_LINKED, refused.outcome());
         assertEquals("Steve", refused.link().name());
         assertEquals("Steve", links.playerName("U1"));
-        assertNull(links.byPlayer(ALEX));
+        assertNull(links.issueCode(ALEX, "Alex").link());
         // The refused code is spent.
         assertEquals(RedeemOutcome.INVALID_CODE, links.redeem("U2", alexCode).outcome());
     }
@@ -189,7 +189,7 @@ class AccountLinksTest {
         assertNull(links.playerName("U1"));
         assertNull(links.playerName("U2"));
         assertEquals(RedeemOutcome.LINKED, links.redeem("U2", code(STEVE, "Steve")).outcome());
-        assertNull(open().bySlack("U1"));
+        assertNull(open().playerName("U1"));
         assertEquals("Steve", open().playerName("U2"));
     }
 
@@ -200,7 +200,7 @@ class AccountLinksTest {
         links.refreshName(STEVE, "Steve2");
         assertEquals("Steve2", links.playerName("U1"));
         assertEquals("Steve2", open().playerName("U1"));
-        assertNull(links.byPlayer(ALEX));
+        assertNull(links.issueCode(ALEX, "Alex").link());
         assertFalse(Files.readString(file).contains("Alex"));
     }
 
@@ -209,7 +209,6 @@ class AccountLinksTest {
         links.redeem("U1", code(STEVE, "1234"));
         links.redeem("U2", code(ALEX, "true"));
         AccountLinks restarted = open();
-        assertTrue(restarted.isAvailable());
         assertEquals("1234", restarted.playerName("U1"));
         assertEquals("true", restarted.playerName("U2"));
     }
@@ -235,8 +234,7 @@ class AccountLinksTest {
                 "version: 1\nlinks:\n  U1:\n    uuid: " + STEVE + "\n    name: A\n  U2:\n    uuid: " + STEVE + "\n    name: B")) {
             Files.writeString(file, content);
             AccountLinks broken = open();
-            assertFalse(broken.isAvailable(), content);
-            assertEquals(IssueOutcome.UNAVAILABLE, broken.issueCode(STEVE, "Steve").outcome());
+            assertEquals(IssueOutcome.UNAVAILABLE, broken.issueCode(STEVE, "Steve").outcome(), content);
             assertEquals(RedeemOutcome.UNAVAILABLE, broken.redeem("U1", "ABCDEF").outcome());
             assertEquals(RemoveOutcome.UNAVAILABLE, broken.unlinkSlack("U1").outcome());
             assertEquals(RemoveOutcome.UNAVAILABLE, broken.unlinkPlayer(STEVE).outcome());
@@ -250,7 +248,7 @@ class AccountLinksTest {
     void binaryGarbageIsUnreadableToo() throws Exception {
         byte[] garbage = {(byte) 0xff, (byte) 0xfe, 0, 1, 2, (byte) 0x80};
         Files.write(file, garbage);
-        assertFalse(open().isAvailable());
+        assertEquals(IssueOutcome.UNAVAILABLE, open().issueCode(STEVE, "Steve").outcome());
         assertArrayEquals(garbage, Files.readAllBytes(file));
     }
 
@@ -262,7 +260,7 @@ class AccountLinksTest {
         Files.createDirectory(directory.resolve("links.yml.tmp"));
         Redeemed result = links.redeem("U2", code(ALEX, "Alex"));
         assertEquals(RedeemOutcome.UNAVAILABLE, result.outcome());
-        assertNull(links.byPlayer(ALEX));
+        assertNull(links.issueCode(ALEX, "Alex").link());
         assertEquals(before, Files.readString(file));
         assertEquals(RemoveOutcome.UNAVAILABLE, links.unlinkSlack("U1").outcome());
         assertEquals("Steve", links.playerName("U1"));
@@ -278,7 +276,7 @@ class AccountLinksTest {
 
     @Test
     void missingFileMeansNoLinks() {
-        assertTrue(links.isAvailable());
+        assertEquals(IssueOutcome.ISSUED, links.issueCode(STEVE, "Steve").outcome());
         assertNull(links.playerName("U1"));
         assertFalse(Files.exists(file));
     }
