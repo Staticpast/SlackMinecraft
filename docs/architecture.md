@@ -3,7 +3,7 @@
 ## Constraints
 
 - **One plugin inside the server.** SlackMinecraft runs in the Spigot/Paper JVM. It must not require a separate service or database.
-- **Minecraft 26.4 and Java 25.** The build targets the Spigot 26.4 API. Paper extensions must remain optional.
+- **Minecraft 26.2 or later and Java 25.** The build uses the Spigot 26.4 API. `api-version` in `plugin.yml` is `26.2`, the oldest server that loads the plugin. Do not use an API that 26.2 does not have: the compiler does not find this error. Paper extensions must remain optional.
 - **The server connects to Slack.** Socket Mode uses an outbound WebSocket connection. The plugin does not expose an HTTP endpoint.
 - **Network work stays off the server thread.** Slack calls, retries and queue waits run on the relay worker. Incoming Slack handlers schedule Minecraft broadcasts and player queries on the server thread.
 - **Queues and waits have limits.** A Slack failure must not create an unlimited outgoing backlog or an unlimited wait on the server thread.
@@ -17,7 +17,7 @@ Every design must state which thread owns mutable state, where data lives and wh
 | Component | Choice |
 | --- | --- |
 | Language and runtime | Java 25. |
-| Server contract | Spigot API 26.4, provided by the server. |
+| Server contract | Spigot API, provided by the server. |
 | Slack client | Slack Java SDK, Bolt and Socket Mode. |
 | WebSocket backend | Java-WebSocket. |
 | Logging | Plugin logger and SLF4J through `java.util.logging`. |
@@ -124,6 +124,5 @@ Treat durable delivery, more Slack channels and additional server platforms as n
 ## Status
 
 - This is an existing plugin under modernisation. It is not a greenfield repo.
-- The development build targets Spigot/Paper 26.4 and Java 25.
 - Local compilation, regression tests and packaged-client checks pass for the modernisation work.
-- Live server-to-workspace behaviour remains unverified. Local checks do not establish CI, deployment or public release status.
+- Some live checks pass. See [the live results](shaping/chat-bridge.md#live-results). Local checks do not establish CI, deployment or public release status.
