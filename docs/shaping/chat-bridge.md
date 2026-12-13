@@ -56,7 +56,7 @@ See [architecture.md](../architecture.md#data-and-network-boundaries) for the co
 
 ## Acceptance checks
 
-Run these checks on a staging Spigot/Paper 26.2 server with Java 25 and a Slack app configured through [setup.md](../setup.md). Use test content. These checks describe required observations, not completed results.
+Run these checks on a staging server that meets the [setup requirements](../setup.md#before-you-start), with a Slack app configured through that guide. Use test content. These checks describe required observations, not completed results.
 
 1. Start the server. Check command registration, the Socket Mode connection log and the Slack online notification.
 2. Send chat in both directions. Check names, known and unknown mentions, links, escaped text and formatting.
@@ -72,6 +72,19 @@ Run these checks on a staging Spigot/Paper 26.2 server with Java 25 and a Slack 
 
 Automated tests cover queue capacity, exhausted retries and cooldowns, uncertain delivery, failed cache refreshes, channel pagination, message conversion, startup cleanup, shutdown during a send, scheduled callbacks after shutdown, and ignore-command permissions and persistence. Run them with `mise run verify`.
 
+### Live results
+
+These checks ran on 2026-12-13 on Paper with a real Slack workspace. They used a development build from before the change to the Spigot 26.4 API.
+
+| Behaviour | Result |
+| --- | --- |
+| Socket Mode connection and online notification | Pass on 26.2 and 26.4. |
+| Offline notification | Pass on 26.2. |
+| Plain chat in both directions | Pass on 26.4. |
+| Join and advancement notifications | Pass on 26.4. |
+
+All other acceptance checks remain unverified. No check ran on a Spigot server.
+
 ## Open questions
 
 No additional feature decision is required for this scope. Changes to delivery guarantees, channel access or supported platforms need a new proposal.
@@ -80,5 +93,5 @@ No additional feature decision is required for this scope. Changes to delivery g
 
 - The feature exists in the development code.
 - Local regression and packaged-JAR checks pass for the modernisation work.
-- Live acceptance checks remain unverified.
+- Some live acceptance checks pass. See [the live results](#live-results).
 - This document does not establish a deployment or public release.

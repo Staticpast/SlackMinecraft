@@ -12,6 +12,7 @@ class PluginMetadataTest {
             assertTrue(description.getCommands().containsKey("slackminecraft"));
             assertEquals("slackminecraft.admin", description.getCommands().get("slackminecraft").get("permission"));
             assertTrue(description.getPermissions().stream().anyMatch(p -> p.getName().equals("slackminecraft.admin")));
+            // The oldest server that loads the plugin. The build uses a newer API.
             assertEquals("26.2", description.getAPIVersion());
             assertFalse(description.getVersion().contains("${"));
         }

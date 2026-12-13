@@ -12,7 +12,7 @@ A Minecraft Spigot plugin that relays chat messages, player events (join, quit, 
 
 ## Installation
 
-The current development build requires **Spigot/Paper 26.2 and Java 25**.
+The current development build requires **Spigot/Paper 26.2 or later and Java 25**.
 
 1. [Build the development JAR](docs/development.md#set-up), or choose a compatible release from [Spigot](https://www.spigotmc.org/resources/slackminecraft.117207/) or [GitHub Releases](https://github.com/Staticpast/SlackMinecraft/releases).
 2. Stop your server, back up any existing configuration and replace the SlackMinecraft JAR in `plugins/`.

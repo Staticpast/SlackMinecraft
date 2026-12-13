@@ -1,6 +1,6 @@
 ## Change
 
-State the problem and the resulting behaviour. Link the relevant feature document or ADR when one applies.
+State the problem and the resulting behaviour. Link the relevant feature document when one applies.
 
 ## Validation
 

@@ -7,7 +7,7 @@
 | `src/main/java/com/mckenziejdan/slackminecraft/` | Plugin lifecycle, Minecraft events, Slack relay and ignore commands. |
 | `src/main/resources/` | Plugin descriptor and default configuration. |
 | `src/test/java/com/mckenziejdan/slackminecraft/` | Regression tests and packaged-JAR checks. |
-| `docs/` | Product, architecture, conventions, setup, ADRs and feature shaping. |
+| `docs/` | Product, architecture, conventions, setup and feature shaping. |
 | `.github/` | Build workflow and dependency updates. |
 | `pom.xml` | Dependencies, compilation, tests and JAR packaging. |
 | `mise.toml` | Local tool versions and development tasks. |
@@ -55,8 +55,9 @@ Releases do not need a GitHub Actions runner. The build and tests run on your co
 
 1. Install GitHub CLI if needed, then sign in once with `gh auth login`.
 2. Check out `dev`. Commit and push your changes so local `dev` matches `origin/dev`.
-3. Review `docs/releases/<version>.md`. The command uses that file when it exists; otherwise GitHub generates notes from the repository history.
-4. Run the release command with a stable version, without `v` or `-SNAPSHOT`:
+3. Start the plugin on the oldest supported server in [architecture.md](architecture.md#constraints). Check that it loads.
+4. Review `docs/releases/<version>.md`. The command uses that file when it exists; otherwise GitHub generates notes from the repository history.
+5. Run the release command with a stable version, without `v` or `-SNAPSHOT`:
 
    ```sh
    mise run release -- 2.0.0
@@ -90,4 +91,4 @@ This command does not upload to Spigot. Perform the [live server checks](shaping
 - [docs/conventions.md](conventions.md) states how to organise, name, test and commit code.
 - [docs/architecture.md](architecture.md) states the runtime constraints, data boundaries and open decisions.
 - [AGENTS.md](../AGENTS.md) gives AI agents the constraints and writing rules. [CLAUDE.md](../CLAUDE.md) points to the same instructions.
-- [docs/adr/](adr/) records significant decisions. [docs/shaping/](shaping/) defines feature scope and acceptance checks.
+- [docs/shaping/](shaping/) defines feature scope and acceptance checks.
