@@ -2,8 +2,10 @@ package com.mckenziejdan.slackminecraft;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
+import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
 import com.slack.api.methods.request.users.UsersListRequest;
+import com.slack.api.methods.response.chat.ChatPostEphemeralResponse;
 import com.slack.api.methods.response.chat.ChatPostMessageResponse;
 import com.slack.api.methods.response.users.UsersListResponse;
 import com.slack.api.model.User;
@@ -130,7 +132,7 @@ class SlackDeliveryTest {
         users.setMembers(List.of(user));
         when(api.usersList(any(UsersListRequest.class))).thenReturn(users);
         directory.refresh(api);
-        delivery.send(new SlackDelivery.Message("§aHi @dan & <!channel>", "§bPlayer", "player-icon", SlackLayout.PLAIN, null));
+        delivery.send(SlackMessage.chat("§aHi @dan & <!channel>", "§bPlayer", "player-icon"));
         ArgumentCaptor<ChatPostMessageRequest> request = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
         verify(api).chatPostMessage(request.capture());
         assertEquals("C123", request.getValue().getChannel());
@@ -142,9 +144,24 @@ class SlackDeliveryTest {
     }
 
     @Test
+    void privateMessageGoesToOneUserWithItsBlocks() throws Exception {
+        ChatPostEphemeralResponse accepted = new ChatPostEphemeralResponse();
+        accepted.setOk(true);
+        when(api.chatPostEphemeral(any(ChatPostEphemeralRequest.class))).thenReturn(accepted);
+        SlackMessage notice = SlackMessage.notice("a & b", null, null);
+        delivery.send(new SlackMessage(notice.text(), null, null, "U123", notice.layout()));
+        ArgumentCaptor<ChatPostEphemeralRequest> request = ArgumentCaptor.forClass(ChatPostEphemeralRequest.class);
+        verify(api).chatPostEphemeral(request.capture());
+        verify(api, never()).chatPostMessage(any(ChatPostMessageRequest.class));
+        assertEquals("U123", request.getValue().getUser());
+        assertEquals("a &amp; b", request.getValue().getText());
+        assertEquals(List.of("context"), request.getValue().getBlocks().stream().map(b -> b.getType()).toList());
+    }
+
+    @Test
     void botAndPlayerFallbackIconsStayDistinct() throws Exception {
         send("bot");
-        delivery.send(new SlackDelivery.Message("player", "Player", null, SlackLayout.PLAIN, null));
+        delivery.send(SlackMessage.chat("player", "Player", null));
         ArgumentCaptor<ChatPostMessageRequest> requests = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
         verify(api, times(2)).chatPostMessage(requests.capture());
         assertEquals("Minecraft", requests.getAllValues().get(0).getUsername());
@@ -200,7 +217,7 @@ class SlackDeliveryTest {
     }
 
     private void send(String text) throws InterruptedException {
-        delivery.send(new SlackDelivery.Message(text, SlackLayout.PLAIN));
+        delivery.send(SlackMessage.chat(text, null, null));
     }
 
     private static long seconds(long value) {

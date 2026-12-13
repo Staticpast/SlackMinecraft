@@ -41,7 +41,7 @@ The Java sources currently share `com.mckenziejdan.slackminecraft`. These are cl
 | `LinkNameListener` | Refresh the stored name of a linked player on join. |
 | `SlackBot` | Own the connection, relay worker, outgoing queue, incoming scheduling and shutdown. |
 | `SlackDelivery` | Build outgoing requests, pace sends and apply retry and cooldown rules on the relay worker. |
-| `SlackLayout` | Build the Slack blocks for notices, the player list and the server status. |
+| `SlackMessage` | Build the text and Slack blocks of each outgoing message. |
 | `SlackDirectory` | Resolve channel names and publish complete user-cache snapshots. |
 | `MessageFormatter` | Convert mentions, links and escaped text between Minecraft and Slack. |
 | `ConfigConstants` | Name the existing configuration keys. |

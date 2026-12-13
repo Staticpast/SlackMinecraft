@@ -14,7 +14,6 @@ import org.bukkit.entity.Player;
 
 import java.io.IOException;
 import java.util.IllegalFormatException;
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +36,7 @@ public class SlackBot {
     private final SlackMinecraft plugin;
     private final SlackDirectory directory = new SlackDirectory();
     private final AccountLinks links;
-    private final ArrayBlockingQueue<SlackDelivery.Message> outgoing = new ArrayBlockingQueue<>(256);
+    private final ArrayBlockingQueue<SlackMessage> outgoing = new ArrayBlockingQueue<>(256);
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final AtomicLong lastQueueWarning = new AtomicLong();
     private final String botToken;
@@ -74,11 +73,11 @@ public class SlackBot {
         this.appToken = appToken;
         this.channel = channel;
         var config = plugin.getConfig();
-        botName = config.getString(ConfigConstants.I18N_BOT_NAME, "Minecraft");
+        botName = config.getString(ConfigConstants.I18N_BOT_NAME);
         botIcon = config.getString(ConfigConstants.SLACK_ICON, "");
         playerIconFallback = config.getString(ConfigConstants.SLACK_PLAYER_ICON_FALLBACK, "");
-        connectedMessage = config.getString(ConfigConstants.I18N_CONNECTED, ":large_green_circle: Server online");
-        disconnectedMessage = config.getString(ConfigConstants.I18N_DISCONNECTED, ":red_circle: Server offline");
+        connectedMessage = config.getString(ConfigConstants.I18N_CONNECTED);
+        disconnectedMessage = config.getString(ConfigConstants.I18N_DISCONNECTED);
         incomingFormat = validateFormat(config.getString(ConfigConstants.I18N_SLACK_TO_MINECRAFT_FORMAT, "[Slack] <%s> %s"));
         refreshMinutes = config.getLong(ConfigConstants.SLACK_CACHE_REFRESH_MINUTES, 60);
         debug = config.getBoolean(ConfigConstants.SLACK_DEBUG);
@@ -136,10 +135,10 @@ public class SlackBot {
             if (stopping.get()) return;
             connected = true;
             plugin.getLogger().info("Connected to Slack Socket Mode.");
-            delivery.send(new SlackDelivery.Message(connectedMessage, SlackLayout.QUIET));
+            delivery.send(SlackMessage.notice(connectedMessage, null, null));
             long nextRefresh = System.nanoTime() + TimeUnit.MINUTES.toNanos(Math.max(1, refreshMinutes));
             while (!stopping.get()) {
-                SlackDelivery.Message message = outgoing.poll(1, TimeUnit.SECONDS);
+                SlackMessage message = outgoing.poll(1, TimeUnit.SECONDS);
                 if (message != null) delivery.send(message);
                 if (refreshMinutes > 0 && System.nanoTime() >= nextRefresh) {
                     refreshUsers();
@@ -193,13 +192,8 @@ public class SlackBot {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (stopping.get()) return;
                 switch (message.trim().toLowerCase(Locale.ROOT)) {
-                    case "!list" -> {
-                        List<String> names = plugin.getServer().getOnlinePlayers().stream().map(Player::getName)
-                                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
-                        enqueue(names.isEmpty() ? new SlackDelivery.Message("Nobody is online right now.", SlackLayout.PLAIN)
-                                : new SlackDelivery.Message(SlackLayout.playerCount(names.size()) + ": " + String.join(", ", names),
-                                        SlackLayout.playerList(names)));
-                    }
+                    case "!list" -> enqueue(SlackMessage.playerList(plugin.getServer().getOnlinePlayers().stream()
+                            .map(Player::getName).sorted(String.CASE_INSENSITIVE_ORDER).toList()));
                     case "!tps", "!status" -> enqueue(serverStatus());
                     default -> {
                         // Translate color codes only in the administrator-controlled format.
@@ -274,7 +268,7 @@ public class SlackBot {
 
     // Errors and help concern one person, so the rest of the channel does not see them.
     private void replyOnlyTo(String slackId, String text) {
-        enqueue(new SlackDelivery.Message(text, null, null, SlackLayout.PLAIN, slackId));
+        enqueue(SlackMessage.privateReply(slackId, text));
     }
 
     private void tellPlayer(java.util.UUID uuid, String text) {
@@ -294,7 +288,7 @@ public class SlackBot {
         return text.replaceAll("[\u00a7\\p{Cntrl}]", "");
     }
 
-    private SlackDelivery.Message serverStatus() {
+    private SlackMessage serverStatus() {
         double[] tps = null;
         try {
             // Paper exposes getTPS(); Spigot does not. Keep the plugin loadable on both.
@@ -307,24 +301,19 @@ public class SlackBot {
         Runtime runtime = Runtime.getRuntime();
         long used = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024;
         long max = runtime.maxMemory() / 1024 / 1024;
-        int players = plugin.getServer().getOnlinePlayers().size();
-        int maxPlayers = plugin.getServer().getMaxPlayers();
-        String text = "Server status: " + players + " of " + maxPlayers + " players, "
-                + (tps == null ? "TPS not available" : String.format(Locale.ROOT, "%.1f TPS", tps[0]))
-                + ", " + used + " of " + max + " MB memory used";
-        return new SlackDelivery.Message(text, SlackLayout.status(players, maxPlayers, tps, used, max));
+        return SlackMessage.status(plugin.getServer().getOnlinePlayers().size(), plugin.getServer().getMaxPlayers(), tps, used, max);
     }
 
     public void sendMessage(String text, String username, String icon) {
-        enqueue(new SlackDelivery.Message(text, username, icon, SlackLayout.PLAIN, null));
+        enqueue(SlackMessage.chat(text, username, icon));
     }
 
     /** Sends a notice that Slack shows smaller than chat. */
     public void sendNotice(String text, String username, String icon) {
-        enqueue(new SlackDelivery.Message(text, username, icon, SlackLayout.QUIET, null));
+        enqueue(SlackMessage.notice(text, username, icon));
     }
 
-    private void enqueue(SlackDelivery.Message message) {
+    private void enqueue(SlackMessage message) {
         if (stopping.get() || message.text() == null || message.text().isBlank()) return;
         if (!outgoing.offer(message)) {
             long now = System.nanoTime();

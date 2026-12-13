@@ -364,7 +364,7 @@ class SlackBotTest {
         bot.handleIncoming(message("!status"));
         runScheduledTask();
         String text = awaitSlackText();
-        assertTrue(text.matches("Server status: 0 of 20 players, TPS not available, \\d+ of \\d+ MB memory used"), text);
+        assertTrue(text.matches("Server status\\. Players: 0 of 20\\. TPS: Not available on this server\\. Memory: \\d+ of \\d+ MB used\\."), text);
     }
 
     private void link(String slackId, UUID uuid, String name) {
