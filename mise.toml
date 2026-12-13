@@ -1,6 +1,6 @@
 [tools]
-java = "temurin-25.0.4+101.0.LTS"
-maven = "3.9.16"
+java = "temurin-25.0.5.1+2.0.LTS"
+maven = "3.10.3"
 
 [tasks.setup]
 description = "Resolve Maven project dependencies"
