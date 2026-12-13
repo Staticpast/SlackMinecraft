@@ -4,6 +4,7 @@ import com.slack.api.Slack;
 import com.slack.api.SlackConfig;
 import com.slack.api.bolt.socket_mode.SocketModeApp;
 import com.slack.api.methods.MethodsClient;
+import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
 import com.slack.api.methods.request.conversations.ConversationsListRequest;
 import com.slack.api.methods.request.users.UsersListRequest;
@@ -71,6 +72,9 @@ class SlackBotTest {
         when(connections.createSocket(eq("xapp-test"), any())).thenReturn(socket);
         when(socket.getClient()).thenReturn(client);
         when(api.chatPostMessage(any(ChatPostMessageRequest.class))).thenReturn(success());
+        var ephemeral = new com.slack.api.methods.response.chat.ChatPostEphemeralResponse();
+        ephemeral.setOk(true);
+        when(api.chatPostEphemeral(any(ChatPostEphemeralRequest.class))).thenReturn(ephemeral);
         doAnswer(invocation -> { connected.countDown(); return null; })
                 .when(logger).info("Connected to Slack Socket Mode.");
         doAnswer(invocation -> { closed.countDown(); return null; }).when(slack).close();
@@ -298,13 +302,13 @@ class SlackBotTest {
         String code = links.issueCode(uuid, "Steve").code();
         bot.handleIncoming(message("!link " + code));
         assertEquals("Steve", links.playerName("U123"));
-        assertTrue(awaitSlackText().contains("Linked U123 to Minecraft player `Steve`"));
+        assertTrue(awaitSlackText().contains("U123 is now linked to `Steve`"));
         Player player = mock(Player.class);
         when(server.getPlayer(uuid)).thenReturn(player);
         runScheduledTask();
         ArgumentCaptor<String> told = ArgumentCaptor.forClass(String.class);
         verify(player).sendMessage(told.capture());
-        assertTrue(told.getValue().contains("U123") && told.getValue().contains("/smc unlink"));
+        assertTrue(told.getValue().contains("U123") && told.getValue().contains("/slack unlink"));
         verify(server, never()).broadcastMessage(anyString());
     }
 
@@ -316,7 +320,7 @@ class SlackBotTest {
         bot.handleIncoming(message("!unlink"));
         assertNull(links.playerName("U123"));
         assertEquals("Alex", links.playerName("U456"));
-        assertTrue(awaitSlackText().contains("Unlinked U123"));
+        assertTrue(awaitSlackText().contains("U123 is no longer linked to `Steve`"));
     }
 
     @Test
@@ -324,12 +328,39 @@ class SlackBotTest {
         startBot();
         for (int i = 0; i < 10; i++) bot.handleIncoming(message("!link ZZZZZ" + i));
         verifyNoInteractions(scheduler);
-        ArgumentCaptor<ChatPostMessageRequest> posts = ArgumentCaptor.forClass(ChatPostMessageRequest.class);
-        // Online notice, five failure replies of which the last is the lockout notice, and nothing more.
-        verify(api, timeout(15000).times(6)).chatPostMessage(posts.capture());
-        assertTrue(posts.getAllValues().get(5).getText().contains("Too many wrong codes"));
+        ArgumentCaptor<ChatPostEphemeralRequest> replies = ArgumentCaptor.forClass(ChatPostEphemeralRequest.class);
+        // Five failure replies, of which the last is the lockout notice, and nothing more.
+        verify(api, timeout(15000).times(5)).chatPostEphemeral(replies.capture());
+        assertTrue(replies.getAllValues().get(4).getText().contains("Too many wrong codes"));
+        assertTrue(replies.getAllValues().stream().allMatch(r -> r.getUser().equals("U123") && r.getChannel().equals("C123")));
         Thread.sleep(1500);
-        verify(api, times(6)).chatPostMessage(any(ChatPostMessageRequest.class));
+        verify(api, times(5)).chatPostEphemeral(any(ChatPostEphemeralRequest.class));
+        // The channel sees only the online notice.
+        verify(api, times(1)).chatPostMessage(any(ChatPostMessageRequest.class));
+    }
+
+    @Test
+    void listCountsPlayersAndProtectsNamesFromSlackFormatting() throws Exception {
+        startBot();
+        Player first = mock(Player.class);
+        Player second = mock(Player.class);
+        when(first.getName()).thenReturn("Zed_");
+        when(second.getName()).thenReturn("alex");
+        doReturn(List.of(first, second)).when(server).getOnlinePlayers();
+        bot.handleIncoming(message("!list"));
+        runScheduledTask();
+        assertEquals("*2 players online:* `alex`, `Zed_`", awaitSlackText());
+    }
+
+    @Test
+    void statusReportsPlayersTpsAndMemoryOnSeparateLines() throws Exception {
+        startBot();
+        doReturn(List.of()).when(server).getOnlinePlayers();
+        when(server.getMaxPlayers()).thenReturn(20);
+        bot.handleIncoming(message("!status"));
+        runScheduledTask();
+        String text = awaitSlackText();
+        assertTrue(text.matches("(?s)\\*Server status\\*\n. Players: 0 of 20\n. TPS: [^\n]+\n. Memory: \\d+ of \\d+ MB used"), text);
     }
 
     private void link(String slackId, UUID uuid, String name) {

@@ -62,7 +62,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
 
     private void handleAdd(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage(ChatColor.RED + "Usage: /" + (sender instanceof Player ? "smc" : "slackminecraft") + " ignore add <playername|uuid>");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack ignore add <playername|uuid>");
             return;
         }
         String playerName = args[2];
@@ -91,7 +91,7 @@ public class IgnoreCommand implements CommandExecutor, TabCompleter {
 
     private void handleRemove(CommandSender sender, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage(ChatColor.RED + "Usage: /" + (sender instanceof Player ? "smc" : "slackminecraft") + " ignore remove <playername|uuid>");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack ignore remove <playername|uuid>");
             return;
         }
         String playerName = args[2];

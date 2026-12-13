@@ -69,9 +69,9 @@ public class SlackMinecraft extends JavaPlugin{
 
     private void registerCommands() {
          IgnoreCommand ignoreCommand = new IgnoreCommand(this, this.playerListener);
-         var command = java.util.Objects.requireNonNull(getCommand("slackminecraft"), "Missing command in plugin.yml");
-         SmcCommand smcCommand = new SmcCommand(ignoreCommand, accountLinks, slackEnabled);
-         command.setExecutor(smcCommand);
-         command.setTabCompleter(smcCommand);
+         var command = java.util.Objects.requireNonNull(getCommand("slack"), "Missing command in plugin.yml");
+         SlackCommand slackCommand = new SlackCommand(ignoreCommand, accountLinks, slackEnabled);
+         command.setExecutor(slackCommand);
+         command.setTabCompleter(slackCommand);
      }
 }

@@ -36,7 +36,7 @@ The Java sources currently share `com.mckenziejdan.slackminecraft`. These are cl
 | `SlackMinecraft` | Load configuration, register listeners and commands, and start or stop the relay. |
 | `PlayerListener` | Select Minecraft events for relay and maintain the ignored-player snapshot. |
 | `IgnoreCommand` | Check administrator permission and persist ignore-list changes. |
-| `SmcCommand` | Dispatch `/smc` sub-commands. Check the permission of `link` and `unlink`. Pass `ignore` to `IgnoreCommand`. |
+| `SlackCommand` | Dispatch `/slack` sub-commands. Check the permission of `link` and `unlink`. Pass `ignore` to `IgnoreCommand`. |
 | `AccountLinks` | Own links, pending codes and failed attempts. Save links to `links.yml`. |
 | `LinkNameListener` | Refresh the stored name of a linked player on join. |
 | `SlackBot` | Own the connection, relay worker, outgoing queue, incoming scheduling and shutdown. |
@@ -69,7 +69,7 @@ This is a cross-service relay. It does not keep all community content inside the
 ### Startup
 
 1. Add missing configuration defaults while keeping existing values.
-2. Load `links.yml`. Register the Minecraft listeners and the `/smc` command.
+2. Load `links.yml`. Register the Minecraft listeners and the `/slack` command.
 3. Start the relay worker when Slack is enabled and the required token prefixes and channel are present.
 4. Resolve the channel and attempt the initial user-cache load.
 5. Start Socket Mode with `startAsync()` and send the online notification.

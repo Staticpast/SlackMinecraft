@@ -1,5 +1,7 @@
 package com.mckenziejdan.slackminecraft;
 
+import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventPriority;
@@ -81,11 +83,24 @@ public class PlayerListener implements Listener {
         if (slackBot == null) return;
         if (isPlayerIgnored(playerDeathEvent.getEntity().getUniqueId())) return;
         if (playerDeathEvent.getDeathMessage() == null) return;
-        String deathMessage = plugin.getConfig().getString(ConfigConstants.I18N_DEATH) + playerDeathEvent.getDeathMessage();
+        String deathMessage = plugin.getConfig().getString(ConfigConstants.I18N_DEATH)
+                + withoutPlayerName(playerDeathEvent.getDeathMessage(), playerDeathEvent.getEntity());
         String playerName = playerDeathEvent.getEntity().getDisplayName();
         String icon = "https://www.mc-heads.net/avatar/" + playerDeathEvent.getEntity().getUniqueId();
 
         slackBot.sendMessage(deathMessage, playerName, icon);
+    }
+
+    /** Slack shows the player as the sender, so "Steve was slain by Zombie" becomes "Was slain by Zombie". */
+    private static String withoutPlayerName(String deathMessage, Player player) {
+        String text = ChatColor.stripColor(deathMessage);
+        for (String name : new String[]{ChatColor.stripColor(player.getDisplayName()), player.getName()}) {
+            if (name != null && text.startsWith(name + " ") && text.length() > name.length() + 1) {
+                String rest = text.substring(name.length() + 1);
+                return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
+            }
+        }
+        return text;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

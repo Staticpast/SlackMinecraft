@@ -2,6 +2,8 @@ package com.mckenziejdan.slackminecraft;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
+import com.slack.api.methods.SlackApiTextResponse;
+import com.slack.api.methods.request.chat.ChatPostEphemeralRequest;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest;
 import org.bukkit.ChatColor;
 
@@ -11,7 +13,10 @@ import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
 final class SlackDelivery {
-    record Message(String text, String username, String icon) {}
+    /** {@code onlyFor} is the Slack user who sees the message, or null when the whole channel sees it. */
+    record Message(String text, String username, String icon, String onlyFor) {
+        Message(String text, String username, String icon) { this(text, username, icon, null); }
+    }
     record Settings(String channelId, String botName, String botIcon, String playerIconFallback, boolean debug) {}
 
     interface Timing {
@@ -61,17 +66,20 @@ final class SlackDelivery {
     private void send(Message message, boolean offline) throws InterruptedException {
         if (message.text() == null || message.text().isBlank() || (!offline && stopping.getAsBoolean())) return;
         String text = MessageFormatter.toSlack(ChatColor.stripColor(message.text()), directory.userIds());
+        String username = ChatColor.stripColor(message.username() == null ? settings.botName() : message.username());
+        String icon = message.username() == null ? settings.botIcon()
+                : message.icon() == null ? settings.playerIconFallback() : message.icon();
         var request = ChatPostMessageRequest.builder().channel(settings.channelId()).text(text)
-                .username(ChatColor.stripColor(message.username() == null ? settings.botName() : message.username()))
-                .iconUrl(message.username() == null ? settings.botIcon()
-                        : message.icon() == null ? settings.playerIconFallback() : message.icon())
-                .unfurlLinks(false).unfurlMedia(false).build();
+                .username(username).iconUrl(icon).unfurlLinks(false).unfurlMedia(false).build();
+        var privateRequest = message.onlyFor() == null ? null : ChatPostEphemeralRequest.builder()
+                .channel(settings.channelId()).user(message.onlyFor()).text(text).username(username).iconUrl(icon).build();
         for (int attempt = 0; attempt < 3; attempt++) {
             long delay = nextSendNanos - timing.nanoTime();
             if (delay > 0) timing.sleep(delay);
             if (!offline && stopping.getAsBoolean()) return;
             try {
-                var response = api.chatPostMessage(request);
+                SlackApiTextResponse response = privateRequest == null
+                        ? api.chatPostMessage(request) : api.chatPostEphemeral(privateRequest);
                 if (!response.isOk()) logger.warning("Slack rejected a message: " + response.getError());
                 else if (settings.debug()) logger.info("Delivered a message to the configured Slack channel.");
                 return;

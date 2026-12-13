@@ -9,9 +9,9 @@ class PluginMetadataTest {
         try (var input = getClass().getResourceAsStream("/plugin.yml")) {
             assertNotNull(input);
             var description = new PluginDescriptionFile(input);
-            assertTrue(description.getCommands().containsKey("slackminecraft"));
+            assertTrue(description.getCommands().containsKey("slack"));
             // No command-level permission: each sub-command checks its own, so players can use link and unlink.
-            assertFalse(description.getCommands().get("slackminecraft").containsKey("permission"));
+            assertFalse(description.getCommands().get("slack").containsKey("permission"));
             var permissions = description.getPermissions().stream().collect(java.util.stream.Collectors.toMap(
                     org.bukkit.permissions.Permission::getName, org.bukkit.permissions.Permission::getDefault));
             assertEquals(org.bukkit.permissions.PermissionDefault.OP, permissions.get("slackminecraft.admin"));

@@ -20,7 +20,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class SmcCommandTest {
+class SlackCommandTest {
     private static final UUID STEVE = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private final SlackMinecraft plugin = mock(SlackMinecraft.class);
     private final SlackBot bot = mock(SlackBot.class);
@@ -28,7 +28,7 @@ class SmcCommandTest {
     private final YamlConfiguration config = new YamlConfiguration();
     @TempDir Path directory;
     private AccountLinks links;
-    private SmcCommand handler;
+    private SlackCommand handler;
 
     @BeforeEach
     void setUp() {
@@ -36,7 +36,7 @@ class SmcCommandTest {
         when(plugin.getConfig()).thenReturn(config);
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         links = new AccountLinks(directory.resolve("links.yml"), Logger.getAnonymousLogger());
-        handler = new SmcCommand(new IgnoreCommand(plugin, new PlayerListener(plugin, bot)), links, true);
+        handler = new SlackCommand(new IgnoreCommand(plugin, new PlayerListener(plugin, bot)), links, true);
     }
 
     private static Player player(boolean link, boolean admin) {
@@ -51,7 +51,7 @@ class SmcCommandTest {
     }
 
     private boolean run(CommandSender sender, String... args) {
-        return handler.onCommand(sender, command, "smc", args);
+        return handler.onCommand(sender, command, "slack", args);
     }
 
     private static String said(CommandSender sender) {
@@ -106,7 +106,7 @@ class SmcCommandTest {
         links.redeem("U1", codes(linked).getFirst());
         Player again = player(true, false);
         run(again, "link");
-        assertTrue(said(again).contains("/smc unlink"));
+        assertTrue(said(again).contains("/slack unlink"));
         verifyNoInteractions(again.spigot());
     }
 
@@ -124,7 +124,7 @@ class SmcCommandTest {
 
     @Test
     void linkIsRefusedWhenSlackIsDisabled() {
-        handler = new SmcCommand(new IgnoreCommand(plugin, new PlayerListener(plugin, bot)), links, false);
+        handler = new SlackCommand(new IgnoreCommand(plugin, new PlayerListener(plugin, bot)), links, false);
         Player player = player(true, false);
         run(player, "link");
         assertTrue(said(player).contains("not connected"));
@@ -159,21 +159,21 @@ class SmcCommandTest {
     @Test
     void tabCompletionShowsOnlyWhatTheSenderMayUse() {
         Player ordinary = player(true, false);
-        assertEquals(List.of("link", "unlink"), handler.onTabComplete(ordinary, command, "smc", new String[]{""}));
-        assertEquals(List.of("unlink"), handler.onTabComplete(ordinary, command, "smc", new String[]{"u"}));
-        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "smc", new String[]{"i"}));
-        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "smc", new String[]{"ignore", ""}));
-        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "smc", new String[]{"link", ""}));
+        assertEquals(List.of("link", "unlink"), handler.onTabComplete(ordinary, command, "slack", new String[]{""}));
+        assertEquals(List.of("unlink"), handler.onTabComplete(ordinary, command, "slack", new String[]{"u"}));
+        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "slack", new String[]{"i"}));
+        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "slack", new String[]{"ignore", ""}));
+        assertEquals(List.of(), handler.onTabComplete(ordinary, command, "slack", new String[]{"link", ""}));
 
         Player admin = player(true, true);
-        assertEquals(List.of("ignore", "link", "unlink"), handler.onTabComplete(admin, command, "smc", new String[]{""}));
-        assertEquals(List.of("add", "list", "remove"), handler.onTabComplete(admin, command, "smc", new String[]{"ignore", ""}));
+        assertEquals(List.of("ignore", "link", "unlink"), handler.onTabComplete(admin, command, "slack", new String[]{""}));
+        assertEquals(List.of("add", "list", "remove"), handler.onTabComplete(admin, command, "slack", new String[]{"ignore", ""}));
 
         Player adminOnly = player(false, true);
-        assertEquals(List.of("ignore"), handler.onTabComplete(adminOnly, command, "smc", new String[]{""}));
+        assertEquals(List.of("ignore"), handler.onTabComplete(adminOnly, command, "slack", new String[]{""}));
 
         Player nobody = player(false, false);
-        assertEquals(List.of(), handler.onTabComplete(nobody, command, "smc", new String[]{""}));
+        assertEquals(List.of(), handler.onTabComplete(nobody, command, "slack", new String[]{""}));
     }
 
     @Test

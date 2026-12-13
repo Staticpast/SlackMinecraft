@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 
 import java.io.IOException;
 import java.util.IllegalFormatException;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -32,6 +33,8 @@ public class SlackBot {
             return new SocketModeApp(appToken, app, SocketModeClient.Backend.JavaWebSocket);
         }
     };
+
+    private static final String LINKING_UNAVAILABLE = "Account linking is not available right now. Ask a server administrator to check the server log.";
 
     private final SlackMinecraft plugin;
     private final SlackDirectory directory = new SlackDirectory();
@@ -76,8 +79,8 @@ public class SlackBot {
         botName = config.getString(ConfigConstants.I18N_BOT_NAME, "Minecraft");
         botIcon = config.getString(ConfigConstants.SLACK_ICON, "");
         playerIconFallback = config.getString(ConfigConstants.SLACK_PLAYER_ICON_FALLBACK, "");
-        connectedMessage = config.getString(ConfigConstants.I18N_CONNECTED, ":white_check_mark: Online");
-        disconnectedMessage = config.getString(ConfigConstants.I18N_DISCONNECTED, ":x: Offline");
+        connectedMessage = config.getString(ConfigConstants.I18N_CONNECTED, ":large_green_circle: Server online");
+        disconnectedMessage = config.getString(ConfigConstants.I18N_DISCONNECTED, ":red_circle: Server offline");
         incomingFormat = validateFormat(config.getString(ConfigConstants.I18N_SLACK_TO_MINECRAFT_FORMAT, "[Slack] <%s> %s"));
         refreshMinutes = config.getLong(ConfigConstants.SLACK_CACHE_REFRESH_MINUTES, 60);
         debug = config.getBoolean(ConfigConstants.SLACK_DEBUG);
@@ -193,9 +196,12 @@ public class SlackBot {
                 if (stopping.get()) return;
                 switch (message.trim().toLowerCase(Locale.ROOT)) {
                     case "!list" -> {
-                        String names = String.join(", ", plugin.getServer().getOnlinePlayers().stream()
-                                .map(Player::getName).sorted().toList());
-                        sendMessage(names.isEmpty() ? "No players online." : "Online players: " + names, null, null);
+                        // Code formatting keeps Slack from reading the underscores in a name as italics.
+                        List<String> names = plugin.getServer().getOnlinePlayers().stream().map(Player::getName)
+                                .sorted(String.CASE_INSENSITIVE_ORDER).map(name -> "`" + name + "`").toList();
+                        sendMessage(names.isEmpty() ? "Nobody is online right now."
+                                : "*" + names.size() + (names.size() == 1 ? " player" : " players") + " online:* "
+                                + String.join(", ", names), null, null);
                     }
                     case "!tps", "!status" -> sendMessage(serverStatus(), null, null);
                     default -> {
@@ -228,7 +234,8 @@ public class SlackBot {
         } else if (unlink && words.length == 1) {
             handleUnlink(slackId);
         } else {
-            reply(unlink ? "Usage: !unlink" : "Usage: !link CODE. Run /smc link in Minecraft to get a code.");
+            replyOnlyTo(slackId, unlink ? "To remove your link, post `!unlink` on its own."
+                    : "To link your account, run `/slack link` in Minecraft, then post the `!link` code here.");
         }
     }
 
@@ -237,19 +244,19 @@ public class SlackBot {
         AccountLinks.Link link = result.link();
         switch (result.outcome()) {
             case LINKED -> {
-                reply("Linked " + directory.userName(slackId) + " to Minecraft player `" + link.name()
-                        + "`. Post !unlink to undo.");
+                sendMessage(":link: " + directory.userName(slackId) + " is now linked to `" + link.name()
+                        + "`. Their messages appear under that name in Minecraft. To undo this, post `!unlink`.", null, null);
                 tellPlayer(link.player(), ChatColor.GREEN + "Slack user " + gameText(directory.userName(slackId))
-                        + " linked to your account. Run /smc unlink to undo.");
+                        + " is now linked to you. If this is not you, run /slack unlink.");
             }
-            case INVALID_CODE -> reply("That code is not valid or has expired. Run /smc link in Minecraft for a new code.");
-            case LOCKED -> reply("Too many wrong codes. Try again in 10 minutes.");
+            case INVALID_CODE -> replyOnlyTo(slackId, "That code is wrong or has expired. Run `/slack link` in Minecraft to get a new one.");
+            case LOCKED -> replyOnlyTo(slackId, "Too many wrong codes. Wait 10 minutes, then run `/slack link` in Minecraft to get a new one.");
             case LOCKED_SILENT -> { } // One notice is enough. More replies would fill the outgoing queue.
-            case SLACK_ALREADY_LINKED -> reply("You are already linked to `" + link.name()
-                    + "`. Post !unlink first, then run /smc link in Minecraft for a new code.");
-            case PLAYER_ALREADY_LINKED -> reply("That player is already linked to another Slack account. Run /smc unlink"
-                    + " in Minecraft first, then run /smc link for a new code.");
-            case UNAVAILABLE -> reply("Account linking is unavailable. Ask a server administrator to check the server log.");
+            case SLACK_ALREADY_LINKED -> replyOnlyTo(slackId, "You are already linked to `" + link.name()
+                    + "`. To change this, post `!unlink`, then run `/slack link` in Minecraft to get a new code.");
+            case PLAYER_ALREADY_LINKED -> replyOnlyTo(slackId, "That Minecraft player is already linked to another Slack user."
+                    + " The player must run `/slack unlink`, then `/slack link` to get a new code.");
+            case UNAVAILABLE -> replyOnlyTo(slackId, LINKING_UNAVAILABLE);
         }
     }
 
@@ -257,17 +264,19 @@ public class SlackBot {
         AccountLinks.Removed result = links.unlinkSlack(slackId);
         switch (result.outcome()) {
             case REMOVED -> {
-                reply("Unlinked " + directory.userName(slackId) + " from Minecraft player `" + result.link().name() + "`.");
+                sendMessage(directory.userName(slackId) + " is no longer linked to `" + result.link().name()
+                        + "`. Their messages use their Slack name again.", null, null);
                 tellPlayer(result.link().player(), ChatColor.YELLOW + "Slack user " + gameText(directory.userName(slackId))
-                        + " removed the link to your account. Run /smc link to link again.");
+                        + " is no longer linked to you. Run /slack link to link again.");
             }
-            case NOT_LINKED -> reply("You have no linked Minecraft account. Run /smc link in Minecraft to start.");
-            case UNAVAILABLE -> reply("Account linking is unavailable. Ask a server administrator to check the server log.");
+            case NOT_LINKED -> replyOnlyTo(slackId, "You have no linked Minecraft account. To link one, run `/slack link` in Minecraft.");
+            case UNAVAILABLE -> replyOnlyTo(slackId, LINKING_UNAVAILABLE);
         }
     }
 
-    private void reply(String text) {
-        sendMessage(text, null, null);
+    // Errors and help concern one person, so the rest of the channel does not see them.
+    private void replyOnlyTo(String slackId, String text) {
+        enqueue(new SlackDelivery.Message(text, null, null, slackId));
     }
 
     private void tellPlayer(java.util.UUID uuid, String text) {
@@ -288,24 +297,30 @@ public class SlackBot {
     }
 
     private String serverStatus() {
-        String tps = "TPS: unavailable on this server";
+        String tps = "not available on this server";
         try {
             // Paper exposes getTPS(); Spigot does not. Keep the plugin loadable on both.
             double[] values = (double[]) plugin.getServer().getClass().getMethod("getTPS").invoke(plugin.getServer());
             if (values.length >= 3) tps = String.format(Locale.ROOT,
-                    "TPS (1m, 5m, 15m): %.2f, %.2f, %.2f", values[0], values[1], values[2]);
+                    "%.1f over 1 min, %.1f over 5 min, %.1f over 15 min (20 is full speed)",
+                    Math.min(20, values[0]), Math.min(20, values[1]), Math.min(20, values[2]));
         } catch (ReflectiveOperationException | ClassCastException ignored) {
             // This is an optional Paper extension.
         }
         Runtime runtime = Runtime.getRuntime();
         long used = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024;
-        return "Server status:\n" + tps + "\nOnline players: " + plugin.getServer().getOnlinePlayers().size()
-                + "\nMemory: " + used + " MB / " + runtime.maxMemory() / 1024 / 1024 + " MB maximum";
+        return "*Server status*\n\u2022 Players: " + plugin.getServer().getOnlinePlayers().size() + " of "
+                + plugin.getServer().getMaxPlayers() + "\n\u2022 TPS: " + tps
+                + "\n\u2022 Memory: " + used + " of " + runtime.maxMemory() / 1024 / 1024 + " MB used";
     }
 
     public void sendMessage(String text, String username, String icon) {
-        if (stopping.get() || text == null || text.isBlank()) return;
-        if (!outgoing.offer(new SlackDelivery.Message(text, username, icon))) {
+        enqueue(new SlackDelivery.Message(text, username, icon));
+    }
+
+    private void enqueue(SlackDelivery.Message message) {
+        if (stopping.get() || message.text() == null || message.text().isBlank()) return;
+        if (!outgoing.offer(message)) {
             long now = System.nanoTime();
             long previous = lastQueueWarning.get();
             if ((previous == 0 || now - previous > TimeUnit.MINUTES.toNanos(1))

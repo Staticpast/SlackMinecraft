@@ -18,11 +18,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Handles {@code /smc}. Each sub-command checks its own permission, because {@code plugin.yml} sets none on
+ * Handles {@code /slack}. Each sub-command checks its own permission, because {@code plugin.yml} sets none on
  * the command. The {@code ignore} sub-command goes to {@link IgnoreCommand}, which checks the admin
  * permission itself. All methods run on the server thread.
  */
-final class SmcCommand implements CommandExecutor, TabCompleter {
+final class SlackCommand implements CommandExecutor, TabCompleter {
     static final String LINK_PERMISSION = "slackminecraft.link";
     private static final String ADMIN_PERMISSION = "slackminecraft.admin";
 
@@ -30,7 +30,7 @@ final class SmcCommand implements CommandExecutor, TabCompleter {
     private final AccountLinks links;
     private final boolean slackEnabled;
 
-    SmcCommand(IgnoreCommand ignoreCommand, AccountLinks links, boolean slackEnabled) {
+    SlackCommand(IgnoreCommand ignoreCommand, AccountLinks links, boolean slackEnabled) {
         this.ignoreCommand = ignoreCommand;
         this.links = links;
         this.slackEnabled = slackEnabled;
@@ -52,7 +52,7 @@ final class SmcCommand implements CommandExecutor, TabCompleter {
         Player player = linkPlayer(sender);
         if (player == null) return;
         if (args.length != 1) {
-            sender.sendMessage(ChatColor.RED + "Usage: /smc link");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack link");
             return;
         }
         if (!slackEnabled) {
@@ -65,7 +65,7 @@ final class SmcCommand implements CommandExecutor, TabCompleter {
                 player.spigot().sendMessage(linkInstruction("!link " + issued.code()));
                 sender.sendMessage(ChatColor.YELLOW + "The code works once and expires in 10 minutes. Anyone in the channel can see it.");
             }
-            case ALREADY_LINKED -> sender.sendMessage(ChatColor.RED + "You are already linked to a Slack account. Run /smc unlink first.");
+            case ALREADY_LINKED -> sender.sendMessage(ChatColor.RED + "You are already linked to a Slack account. Run /slack unlink first.");
             case UNAVAILABLE -> sender.sendMessage(unavailable());
         }
     }
@@ -86,7 +86,7 @@ final class SmcCommand implements CommandExecutor, TabCompleter {
         Player player = linkPlayer(sender);
         if (player == null) return;
         if (args.length != 1) {
-            sender.sendMessage(ChatColor.RED + "Usage: /smc unlink");
+            sender.sendMessage(ChatColor.RED + "Usage: /slack unlink");
             return;
         }
         switch (links.unlinkPlayer(player.getUniqueId()).outcome()) {

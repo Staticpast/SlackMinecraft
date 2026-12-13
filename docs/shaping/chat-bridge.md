@@ -18,7 +18,7 @@ Community members outside Minecraft need a way to talk with players and see serv
 - Relay human messages from that Slack channel into Minecraft.
 - Convert known user mentions and Slack links.
 - Ignore bot messages and unsupported message subtypes.
-- Relay joins, quits, non-null death messages and advancements that announce to chat.
+- Relay joins, quits, non-null death messages and advancements that announce to chat. Remove the player name from the start of a death message, because Slack shows the player as the sender.
 - Exclude cancelled chat and commands.
 - Exclude an ignored player's outgoing chat and events.
 - Allow administrators to configure message text, the bot name and avatar URLs.
@@ -28,13 +28,13 @@ Community members outside Minecraft need a way to talk with players and see serv
 
 | Entry point | Behaviour | Access |
 | --- | --- | --- |
-| Slack `!list` | Return online player names. | Members who can post in the configured channel. |
+| Slack `!list` | Return the number and names of online players. | Members who can post in the configured channel. |
 | Slack `!status` or `!tps` | Return player count, memory and TPS when available. | Members who can post in the configured channel. |
-| `/smc ignore add <playername|uuid>` | Add a player to the outgoing relay exclusions. | `slackminecraft.admin`, operators by default. |
-| `/smc ignore remove <playername|uuid>` | Remove an exclusion. | `slackminecraft.admin`, operators by default. |
-| `/smc ignore list` | List excluded UUIDs with known player names. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore add <playername|uuid>` | Add a player to the outgoing relay exclusions. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore remove <playername|uuid>` | Remove an exclusion. | `slackminecraft.admin`, operators by default. |
+| `/slack ignore list` | List excluded UUIDs with known player names. | `slackminecraft.admin`, operators by default. |
 
-Account linking adds `/smc link`, `/smc unlink`, `!link` and `!unlink`. See [account-linking.md](account-linking.md). `/slackminecraft` is the full name of `/smc`. Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
+Account linking adds `/slack link`, `/slack unlink`, `!link` and `!unlink`. See [account-linking.md](account-linking.md). Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
 
 ## Data and access implications
 
