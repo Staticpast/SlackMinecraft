@@ -55,8 +55,9 @@ Releases do not need a GitHub Actions runner. The build and tests run on your co
 
 1. Install GitHub CLI if needed, then sign in once with `gh auth login`.
 2. Check out `dev`. Commit and push your changes so local `dev` matches `origin/dev`.
-3. Review `docs/releases/<version>.md`. The command uses that file when it exists; otherwise GitHub generates notes from the repository history.
-4. Run the release command with a stable version, without `v` or `-SNAPSHOT`:
+3. Start the plugin on the oldest supported server in [architecture.md](architecture.md#constraints). Check that it loads.
+4. Review `docs/releases/<version>.md`. The command uses that file when it exists; otherwise GitHub generates notes from the repository history.
+5. Run the release command with a stable version, without `v` or `-SNAPSHOT`:
 
    ```sh
    mise run release -- 2.0.0

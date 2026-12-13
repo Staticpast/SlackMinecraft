@@ -4,7 +4,7 @@ SlackMinecraft connects a Spigot/Paper server with a Slack channel. Read [docs/p
 
 ## Constraints
 
-- Target Minecraft 26.4 and Java 25.
+- Keep the supported Minecraft and Java versions in [docs/architecture.md](docs/architecture.md#constraints).
 - Build one plugin JAR. Keep the Spigot API provided by the server.
 - Keep Slack network calls off the server thread. Schedule incoming Minecraft broadcasts and player queries on the server thread.
 - Bound outgoing queues, retries and shutdown waits. Close resources after failure as well as normal shutdown.
@@ -50,7 +50,7 @@ Use the principles of ASD-STE100 Simplified Technical English:
 
 ## Current state
 
-- The repo contains an existing plugin and its 26.4 modernisation work.
+- The repo contains an existing plugin under modernisation.
 - The current feature is the Minecraft/Slack bridge described in [docs/shaping/chat-bridge.md](docs/shaping/chat-bridge.md).
 - Local automated checks do not prove a live server-to-workspace connection or a public release.
 - Do not describe the repo as greenfield or add unrelated product plans.
