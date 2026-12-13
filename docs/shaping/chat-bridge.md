@@ -82,7 +82,7 @@ Automated tests cover queue capacity, exhausted retries and cooldowns, uncertain
 
 ### Live results
 
-These checks ran on 2026-12-13 on Paper with a real Slack workspace. They used a development build from before the change to the Spigot 26.4 API.
+These checks ran on 2026-12-13 on Paper with a real Slack workspace. They used development builds from before and after the change to the Spigot 26.4 API.
 
 | Behaviour | Result |
 | --- | --- |

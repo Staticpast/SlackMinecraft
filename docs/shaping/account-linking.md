@@ -2,7 +2,7 @@
 
 ## Problem
 
-Slack chat in Minecraft shows the Slack display name. A Slack user can pick any display name, including the name of a player. Communities want a Slack user to appear under their Minecraft name.
+Slack chat in Minecraft shows the Slack display name. Players know each other by their Minecraft names. Communities want a Slack user to appear under their Minecraft name.
 
 ## Users
 
@@ -22,6 +22,7 @@ Slack chat in Minecraft shows the Slack display name. A Slack user can pick any 
 
 ## Rules
 
+- A link does not stop impersonation. A Slack user without a link can still choose a display name that matches a player. Minecraft shows both in the same way.
 - A link is display only. It grants no permission in Minecraft or Slack. It does not change the ignore list.
 - One Slack user links to one player, and one player to one Slack user.
 - A new link is refused when either side already has a link. The refusal tells the user to unlink first. The plugin never replaces a link silently.
@@ -85,7 +86,7 @@ Slack chat in Minecraft shows the Slack display name. A Slack user can pick any 
 
 ## Acceptance checks
 
-These checks have not been run. They need a staging server that meets the [setup requirements](../setup.md#before-you-start) and a Slack app configured through that guide. Use test accounts.
+These checks describe required observations. See [the live results](#live-results) for completed checks. They need a staging server that meets the [setup requirements](../setup.md#before-you-start) and a Slack app configured through that guide. Use test accounts.
 
 1. As a player without operator status, run `/slack link`. Check that only that player sees the `!link CODE` text. Click it and check that it is on the clipboard.
 2. Post `!link CODE` from a Slack test user. Check the Slack confirmation names the player. Check the player sees the Slack user and the `/slack unlink` hint.
@@ -101,6 +102,17 @@ These checks have not been run. They need a staging server that meets the [setup
 12. As a player without `slackminecraft.admin`, run `/slack ignore list`. Check access is refused. Check tab completion shows `link` and `unlink` only.
 13. Check that the Slack app needs no new scope or event.
 
+### Live results
+
+These checks ran on 2026-12-13 on Paper 26.4 with a real Slack workspace and one player, who was an operator. They used development builds of this feature.
+
+| Behaviour | Result |
+| --- | --- |
+| A code from the game links the Slack user who posts it | Pass. |
+| A linked user's Slack message shows the Minecraft name | Pass. |
+
+All other acceptance checks remain unverified.
+
 ## Open questions
 
 - Whether to post a Slack notice when a player unlinks in game.
@@ -109,5 +121,5 @@ These checks have not been run. They need a staging server that meets the [setup
 ## Status
 
 - The feature exists in the development code with automated tests.
-- Live acceptance checks have not been run.
+- Some live acceptance checks pass. See [the live results](#live-results).
 - This document does not establish a deployment or public release.

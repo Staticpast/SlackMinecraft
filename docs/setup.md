@@ -25,6 +25,13 @@ Download the plugin JAR from [Spigot](https://www.spigotmc.org/resources/slackmi
 
 The plugin cannot connect yet because its Slack tokens are blank. You will add them below.
 
+### Changes when you upgrade from 2.0.1 or earlier
+
+- `/slack` replaces `/smc` and `/slackminecraft`. The old names do not work. Update command blocks, scripts and any permission rule that names a command. `slackminecraft.admin` does not change.
+- Every player can use `/slack link` by default. See [Link a Slack account](#link-a-slack-account) to change this.
+- Your `config.yml` keeps its current message texts. To use a new default text, copy it from [the default configuration](../src/main/resources/config.yml).
+- Death messages no longer repeat the player name, because Slack shows the player as the sender.
+
 ## 2. Create your Slack app
 
 1. Open [Your Apps in Slack](https://api.slack.com/apps) and select **Create New App**.
@@ -98,7 +105,6 @@ See [the commented default configuration](../src/main/resources/config.yml) for 
 
 - `!list` lists online players.
 - `!status` or `!tps` shows player count, memory use and TPS when available on Paper. Spigot reports TPS as unavailable.
-
 - `!link CODE` links your Slack account to a Minecraft player. Get the code with `/slack link` in game.
 - `!unlink` removes your own link.
 
@@ -117,7 +123,7 @@ A link makes a player's Slack messages appear in Minecraft under their Minecraft
 3. The plugin confirms in Slack and tells the player in game.
 4. To undo the link, run `/slack unlink` in game or post `!unlink` in Slack.
 
-A Slack user and a player each have at most one link. If either already has a link, the plugin refuses and says to unlink first. A link changes display names only. It grants no permission and does not change the ignore list. The Slack app needs no extra scope or event.
+A Slack user and a player each have at most one link. If either already has a link, the plugin refuses and says to unlink first. A link changes display names only. It grants no permission and does not change the ignore list. A link does not prove identity in chat: a Slack user without a link can still choose a display name that matches a player. The Slack app needs no extra scope or event.
 
 The plugin saves links in `plugins/SlackMinecraft/links.yml`. Back up this file with `config.yml`. If the file is damaged, the plugin turns linking off, logs a warning and does not change the file. Fix or remove the file and restart the server.
 
