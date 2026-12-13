@@ -15,8 +15,9 @@ SlackMinecraft connects a Minecraft community's server with its Slack channel. P
 - Minecraft player events travel to Slack.
 - Slack commands return server information.
 - Minecraft administrator commands manage the ignore list.
+- Players can link their Slack account so that their Slack chat shows their Minecraft name.
 
-See [shaping/chat-bridge.md](shaping/chat-bridge.md) for the behaviour and acceptance checks.
+See [shaping/chat-bridge.md](shaping/chat-bridge.md) and [shaping/account-linking.md](shaping/account-linking.md) for the behaviour and acceptance checks.
 
 ## Data and access
 
@@ -24,6 +25,7 @@ See [shaping/chat-bridge.md](shaping/chat-bridge.md) for the behaviour and accep
 - Slack chat becomes visible to players on the Minecraft server.
 - Player names, UUID-based avatar URLs and event text can be sent to Slack.
 - The ignore list excludes a player's outgoing chat and events. It does not hide the player from the player list or stop incoming Slack chat.
+- An account link stores a Slack user ID, a player UUID and the last known player name on the server. It changes display names only. It grants no permission and does not change the ignore list.
 - Command forwarding is optional. It sends the command name without its arguments.
 - The server stores Slack credentials in its local plugin configuration.
 

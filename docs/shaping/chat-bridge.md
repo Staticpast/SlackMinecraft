@@ -34,7 +34,7 @@ Community members outside Minecraft need a way to talk with players and see serv
 | `/smc ignore remove <playername|uuid>` | Remove an exclusion. | `slackminecraft.admin`, operators by default. |
 | `/smc ignore list` | List excluded UUIDs with known player names. | `slackminecraft.admin`, operators by default. |
 
-`/slackminecraft` is the full name of `/smc`. Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
+Account linking adds `/smc link`, `/smc unlink`, `!link` and `!unlink`. See [account-linking.md](account-linking.md). `/slackminecraft` is the full name of `/smc`. Name lookup uses online or previously joined players. UUID input does not need a player-name lookup.
 
 ## Data and access implications
 
@@ -50,7 +50,7 @@ See [architecture.md](../architecture.md#data-and-network-boundaries) for the co
 ## Outside the scope
 
 - Multiple Slack channels or workspaces.
-- Remote console commands, moderation actions or account linking.
+- Remote console commands and moderation actions.
 - Persistent delivery and historical message synchronization.
 - Older Minecraft versions and Folia.
 

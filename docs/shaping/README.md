@@ -18,3 +18,4 @@ Describe current behaviour separately from proposals. A document does not approv
 | Document | Status |
 | --- | --- |
 | [chat-bridge.md](chat-bridge.md) | Existing feature under modernisation. Live acceptance is partial. |
+| [account-linking.md](account-linking.md) | Implemented in development code. Live acceptance has not been run. |

@@ -35,6 +35,7 @@ public class SlackBot {
 
     private final SlackMinecraft plugin;
     private final SlackDirectory directory = new SlackDirectory();
+    private final AccountLinks links;
     private final ArrayBlockingQueue<SlackDelivery.Message> outgoing = new ArrayBlockingQueue<>(256);
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final AtomicLong lastQueueWarning = new AtomicLong();
@@ -59,12 +60,14 @@ public class SlackBot {
     private MethodsClient api;
     private SlackDelivery delivery;
 
-    public SlackBot(SlackMinecraft plugin, String botToken, String appToken, String channel) {
-        this(plugin, botToken, appToken, channel, CONNECTIONS);
+    public SlackBot(SlackMinecraft plugin, String botToken, String appToken, String channel, AccountLinks links) {
+        this(plugin, botToken, appToken, channel, links, CONNECTIONS);
     }
 
-    SlackBot(SlackMinecraft plugin, String botToken, String appToken, String channel, ConnectionFactory connections) {
+    SlackBot(SlackMinecraft plugin, String botToken, String appToken, String channel, AccountLinks links,
+             ConnectionFactory connections) {
         this.connections = connections;
+        this.links = links;
         this.plugin = plugin;
         this.botToken = botToken;
         this.appToken = appToken;
@@ -178,6 +181,12 @@ public class SlackBot {
                 || event.getBotId() != null || event.getUser() == null || event.getText() == null
                 || !channelId.equals(event.getChannel())) return;
         String message = event.getText();
+        String command = message.trim().toLowerCase(Locale.ROOT);
+        // Never forward account commands to Minecraft, including malformed ones. They can carry a link code.
+        if (command.startsWith("!link") || command.startsWith("!unlink")) {
+            handleAccountCommand(event.getUser(), message.trim());
+            return;
+        }
         // Queue only Minecraft work here: the Socket Mode callback must acknowledge promptly.
         try {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -192,15 +201,90 @@ public class SlackBot {
                     default -> {
                         // Translate color codes only in the administrator-controlled format.
                         String format = ChatColor.translateAlternateColorCodes('&', incomingFormat);
-                        String text = MessageFormatter.toMinecraft(message, directory::userName);
+                        String text = MessageFormatter.toMinecraft(message, this::displayName);
                         plugin.getServer().broadcastMessage(String.format(format,
-                                ChatColor.stripColor(directory.userName(event.getUser())), ChatColor.stripColor(text)));
+                                ChatColor.stripColor(displayName(event.getUser())), ChatColor.stripColor(text)));
                     }
                 }
             });
         } catch (org.bukkit.plugin.IllegalPluginAccessException ignored) {
             // The server disabled the plugin while a Socket Mode callback was in flight.
         }
+    }
+
+    /** A linked Slack user appears under the linked Minecraft name. Other users keep their Slack name. */
+    private String displayName(String slackId) {
+        String linked = links.playerName(slackId);
+        return linked != null ? linked : directory.userName(slackId);
+    }
+
+    // Runs on the Socket Mode callback thread. It never reads Bukkit state. Replies go through the outgoing queue.
+    private void handleAccountCommand(String slackId, String text) {
+        String[] words = text.split("\\s+");
+        boolean link = words[0].equalsIgnoreCase("!link");
+        boolean unlink = words[0].equalsIgnoreCase("!unlink");
+        if (link && words.length == 2) {
+            handleLink(slackId, words[1]);
+        } else if (unlink && words.length == 1) {
+            handleUnlink(slackId);
+        } else {
+            reply(unlink ? "Usage: !unlink" : "Usage: !link CODE. Run /smc link in Minecraft to get a code.");
+        }
+    }
+
+    private void handleLink(String slackId, String code) {
+        AccountLinks.Redeemed result = links.redeem(slackId, code);
+        AccountLinks.Link link = result.link();
+        switch (result.outcome()) {
+            case LINKED -> {
+                reply("Linked " + directory.userName(slackId) + " to Minecraft player `" + link.name()
+                        + "`. Post !unlink to undo.");
+                tellPlayer(link.player(), ChatColor.GREEN + "Slack user " + gameText(directory.userName(slackId))
+                        + " linked to your account. Run /smc unlink to undo.");
+            }
+            case INVALID_CODE -> reply("That code is not valid or has expired. Run /smc link in Minecraft for a new code.");
+            case LOCKED -> reply("Too many wrong codes. Try again in 10 minutes.");
+            case LOCKED_SILENT -> { } // One notice is enough. More replies would fill the outgoing queue.
+            case SLACK_ALREADY_LINKED -> reply("You are already linked to `" + link.name()
+                    + "`. Post !unlink first, then run /smc link in Minecraft for a new code.");
+            case PLAYER_ALREADY_LINKED -> reply("That player is already linked to another Slack account. Run /smc unlink"
+                    + " in Minecraft first, then run /smc link for a new code.");
+            case UNAVAILABLE -> reply("Account linking is unavailable. Ask a server administrator to check the server log.");
+        }
+    }
+
+    private void handleUnlink(String slackId) {
+        AccountLinks.Removed result = links.unlinkSlack(slackId);
+        switch (result.outcome()) {
+            case REMOVED -> {
+                reply("Unlinked " + directory.userName(slackId) + " from Minecraft player `" + result.link().name() + "`.");
+                tellPlayer(result.link().player(), ChatColor.YELLOW + "Slack user " + gameText(directory.userName(slackId))
+                        + " removed the link to your account. Run /smc link to link again.");
+            }
+            case NOT_LINKED -> reply("You have no linked Minecraft account. Run /smc link in Minecraft to start.");
+            case UNAVAILABLE -> reply("Account linking is unavailable. Ask a server administrator to check the server log.");
+        }
+    }
+
+    private void reply(String text) {
+        sendMessage(text, null, null);
+    }
+
+    private void tellPlayer(java.util.UUID uuid, String text) {
+        try {
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (stopping.get()) return;
+                Player player = plugin.getServer().getPlayer(uuid);
+                if (player != null) player.sendMessage(text);
+            });
+        } catch (org.bukkit.plugin.IllegalPluginAccessException ignored) {
+            // The server disabled the plugin while a Socket Mode callback was in flight.
+        }
+    }
+
+    // Slack names are untrusted. Remove color introducers and control characters before sending them to a player.
+    private static String gameText(String text) {
+        return text.replaceAll("[\u00a7\\p{Cntrl}]", "");
     }
 
     private String serverStatus() {

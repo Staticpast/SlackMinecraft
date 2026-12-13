@@ -8,6 +8,7 @@ A Minecraft Spigot plugin that relays chat messages, player events (join, quit, 
 - 📢 Relay game events (join, quit, death, advancements) to Slack.
 - ⚙️ Configurable message formats & bot appearance.
 - ⚡ Socket Mode connection with user caching.
+- 🔗 Optional account linking: linked Slack users appear under their Minecraft name.
 - 🖥️ Optional command echoing to Slack, with arguments omitted.
 
 ## Installation
