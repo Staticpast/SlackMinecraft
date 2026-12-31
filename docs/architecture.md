@@ -3,7 +3,7 @@
 ## Constraints
 
 - **One plugin inside the server.** SlackMinecraft runs in the Spigot/Paper JVM. It must not require a separate service or database.
-- **Minecraft 26.2 or later and Java 25.** The build uses the Spigot 26.4 API. `api-version` in `plugin.yml` is `26.2`, the oldest server that loads the plugin. Do not use an API that 26.2 does not have: the compiler does not find this error. Paper extensions must remain optional.
+- **Minecraft 26.2 or later and Java 25.** The build uses a newer Spigot API than 26.2. See [pom.xml](../pom.xml) for its version. `api-version` in `plugin.yml` is `26.2`, the oldest server that loads the plugin. Do not use an API that 26.2 does not have: the compiler does not find this error. Paper extensions must remain optional.
 - **The server connects to Slack.** Socket Mode uses an outbound WebSocket connection. The plugin does not expose an HTTP endpoint.
 - **Network work stays off the server thread.** Slack calls, retries and queue waits run on the relay worker. Incoming Slack handlers schedule Minecraft broadcasts and player queries on the server thread.
 - **Queues and waits have limits.** A Slack failure must not create an unlimited outgoing backlog or an unlimited wait on the server thread.

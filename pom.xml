@@ -30,10 +30,9 @@
         <revision>2.0.0-SNAPSHOT</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
-        <slack.version>1.59.0</slack.version>
+        <slack.version>1.61.0</slack.version>
         <slf4j.version>2.0.20</slf4j.version>
         <mockito.version>5.25.0</mockito.version>
-        <byte-buddy.version>1.18.17</byte-buddy.version>
     </properties>
 
     <repositories>
@@ -57,7 +56,7 @@
             <dependency>
                 <groupId>com.squareup.okio</groupId>
                 <artifactId>okio-jvm</artifactId>
-                <version>3.18.2</version>
+                <version>3.19.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.commons</groupId>
@@ -74,26 +73,6 @@
                 <artifactId>gson</artifactId>
                 <version>2.15.0</version>
             </dependency>
-            <dependency>
-                <groupId>org.jetbrains</groupId>
-                <artifactId>annotations</artifactId>
-                <version>26.1.0</version>
-            </dependency>
-            <dependency>
-                <groupId>com.google.errorprone</groupId>
-                <artifactId>error_prone_annotations</artifactId>
-                <version>2.53.0</version>
-            </dependency>
-            <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy</artifactId>
-                <version>${byte-buddy.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy-agent</artifactId>
-                <version>${byte-buddy.version}</version>
-            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -101,7 +80,7 @@
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
-            <version>26.4-R0.1-SNAPSHOT</version>
+            <version>26.4.1-R0.1-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -124,7 +103,7 @@
         <dependency>
             <groupId>org.java-websocket</groupId>
             <artifactId>Java-WebSocket</artifactId>
-            <version>1.6.0</version>
+            <version>1.6.1</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -211,6 +190,13 @@
                         </goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <!-- The JVM ignores missing annotation classes, so the JAR does not need these. -->
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>com.google.errorprone:error_prone_annotations</exclude>
+                                    <exclude>org.jetbrains:annotations</exclude>
+                                </excludes>
+                            </artifactSet>
                             <relocations>
                                 <relocation><pattern>com.slack</pattern><shadedPattern>com.mckenziejdan.slackminecraft.internal.slack</shadedPattern></relocation>
                                 <relocation><pattern>com.google.gson</pattern><shadedPattern>com.mckenziejdan.slackminecraft.internal.gson</shadedPattern></relocation>
