@@ -19,6 +19,21 @@ class ReleaseCommandTest {
 
     @BeforeEach void commands() throws Exception {
         Files.createDirectory(directory.resolve("bin"));
+        Files.writeString(directory.resolve("CHANGELOG.md"), """
+                # Changelog
+
+                ## [Unreleased]
+
+                ## [2.0.1] - 2026-02-01
+
+                ## [2.0.0] - 2026-01-01
+
+                * Added a feature.
+
+                ## [1.0.2] - 2020-01-01
+
+                * Fixed a bug.
+                """);
         stub("git", """
                 case "$1" in
                   branch) echo "${BRANCH:-dev}" ;;
@@ -49,6 +64,8 @@ class ReleaseCommandTest {
                 if [ "$1" = release ]; then
                   [ "$2" = create ] || exit 1
                   [ -s "$4" ] || exit 1
+                  [ "${11}" = --notes-file ] || exit 1
+                  cat "${12}" > published-notes
                 fi
                 """);
     }
@@ -68,22 +85,34 @@ class ReleaseCommandTest {
         assertEquals(0, result.code(), result.output());
         assertTrue(result.trace().contains("gh|release|create|v2.0.0|"));
         assertTrue(result.trace().contains("--target|" + SHA + "|--title|Build 2.0.0|"));
-        assertTrue(result.trace().contains("--notes-file|notes with spaces.md|"));
+        assertEquals("## New\n\n- Test release.\n", publishedNotes());
         assertFalse(result.trace().contains("--draft|"));
     }
 
-    @Test void draftsUseVersionNotesWhenPresent() throws Exception {
-        Files.createDirectories(directory.resolve("docs/releases"));
-        Files.writeString(directory.resolve("docs/releases/2.0.0.md"), "## New\n");
+    @Test void draftsUseOnlyTheVersionSectionOfTheChangelog() throws Exception {
         Result result = run(Map.of(), "2.0.0", "--draft");
         assertEquals(0, result.code(), result.output());
-        assertTrue(result.trace().contains("--notes-file|docs/releases/2.0.0.md|--draft|"));
+        assertTrue(result.trace().contains("--draft|"));
+        assertEquals("""
+                * Added a feature.
+
+                **Full Changelog**: https://github.com/Staticpast/SlackMinecraft/compare/v1.0.2...v2.0.0
+                """, publishedNotes());
     }
 
-    @Test void generatesNotesWhenNoVersionNotesExist() throws Exception {
-        Result result = run(Map.of(), "2.0.0");
+    @Test void firstVersionHasNoComparison() throws Exception {
+        Result result = run(Map.of(), "1.0.2");
         assertEquals(0, result.code(), result.output());
-        assertTrue(result.trace().contains("--generate-notes|"));
+        assertEquals("* Fixed a bug.\n", publishedNotes());
+    }
+
+    @Test void versionWithoutNotesNeverBuildsOrPublishes() throws Exception {
+        for (String version : List.of("2.0.1", "3.0.0")) {
+            Result result = run(Map.of(), version);
+            assertNotEquals(0, result.code());
+            assertTrue(result.output().contains("Add a [" + version + "] section"), result.output());
+            assertEquals("", result.trace());
+        }
     }
 
     @Test void invalidVersionNeverBuildsOrPublishes() throws Exception {
@@ -141,6 +170,10 @@ class ReleaseCommandTest {
         int code = process.waitFor();
         Path trace = directory.resolve("trace");
         return new Result(code, output, Files.exists(trace) ? Files.readString(trace) : "");
+    }
+
+    private String publishedNotes() throws Exception {
+        return Files.readString(directory.resolve("published-notes"));
     }
 
     private void stub(String name, String body) throws Exception {

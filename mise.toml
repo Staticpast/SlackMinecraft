@@ -22,6 +22,10 @@ run = "mvn --batch-mode --no-transfer-progress clean verify"
 description = "Remove Maven build output"
 run = "mvn --batch-mode --no-transfer-progress clean"
 
+[tasks."release:notes"]
+description = "Print the release notes for a version from CHANGELOG.md"
+run = "bash scripts/release-notes.sh"
+
 [tasks.release]
 description = "Build locally and create a GitHub release with notes and the JAR"
 run = "bash scripts/release.sh"

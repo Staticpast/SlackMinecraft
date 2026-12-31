@@ -9,6 +9,7 @@
 | `src/test/java/com/mckenziejdan/slackminecraft/` | Regression tests and packaged-JAR checks. |
 | `docs/` | Product, architecture, conventions, setup and feature shaping. |
 | `.github/` | Build workflow and dependency updates. |
+| `CHANGELOG.md` | Changes in each version. The source of the GitHub release notes. |
 | `pom.xml` | Dependencies, compilation, tests and JAR packaging. |
 | `mise.toml` | Local tool versions and development tasks. |
 | `target/` | Generated JARs and test reports. Not committed. |
@@ -42,6 +43,7 @@ No Minecraft server or Slack credentials are needed for the build or automated t
 | `mise run test` | Run unit and regression tests. |
 | `mise run verify` | Clean, test, build and check the packaged JAR. |
 | `mise run clean` | Remove build output. |
+| `mise run release:notes -- <version>` | Print the release notes for a version from `CHANGELOG.md`. |
 | `mise run release -- <version>` | Build locally and publish a GitHub release with notes and the JAR. |
 | `mise tasks` | List the available tasks. |
 
@@ -56,7 +58,7 @@ Releases do not need a GitHub Actions runner. The build and tests run on your co
 1. Install GitHub CLI if needed, then sign in once with `gh auth login`.
 2. Check out `dev`. Commit and push your changes so local `dev` matches `origin/dev`.
 3. Start the plugin on the oldest supported server in [architecture.md](architecture.md#constraints). Check that it loads.
-4. Review `docs/releases/<version>.md`. The command uses that file when it exists; otherwise GitHub generates notes from the repository history.
+4. Add a `## [<version>] - <date>` section to [CHANGELOG.md](../CHANGELOG.md) and move the `Unreleased` changes into it. Commit and push it. The command stops when this section is missing or empty. To see the notes, run `mise run release:notes -- <version>`.
 5. Run the release command with a stable version, without `v` or `-SNAPSHOT`:
 
    ```sh
@@ -71,15 +73,23 @@ To build and check without contacting GitHub or creating a tag:
 mise run release -- 2.0.0 --dry-run
 ```
 
-To upload a draft for review before publishing:
+To upload a draft for review, then publish it:
 
 ```sh
 mise run release -- 2.0.0 --draft
+gh release edit v2.0.0 --draft=false
 ```
 
-Use `--notes-file path/to/notes.md` to supply a different Markdown file. See [the 2.0.0 notes](releases/2.0.0.md) for the initial release text.
+Use `--notes-file path/to/notes.md` to supply a different Markdown file.
 
-Write release notes for server owners. Start with a short description, then use `What changed`, `Installation and updating` and `Requirements` sections. Describe player-visible and administrator-visible changes. Give the exact JAR filename and configuration steps for that version. Keep each version’s original requirements. Keep testing details in the development and architecture documentation. Store each release's notes in `docs/releases/<version>.md` and keep the GitHub release body in sync.
+Write release notes for server owners:
+
+- Write one flat list with one change in each bullet. Do not add an introduction or installation steps.
+- Start each change with `Added`, `Changed`, `Improved`, `Updated` or `Fixed`, and keep that order.
+- Describe changes that players and administrators can see. Say when an administrator must do something.
+- End with the Minecraft and Java versions that the release needs.
+- Keep testing details in the development and architecture documentation.
+- When you correct published notes, change `CHANGELOG.md` and the GitHub release together.
 
 The command stops on uncommitted changes, an unpushed commit, an existing remote tag or a failed build. A dry run can use uncommitted changes. Existing releases are never overwritten. If an upload fails after GitHub creates a draft, inspect that draft on GitHub before retrying; do not delete a published release to reuse its version.
 
