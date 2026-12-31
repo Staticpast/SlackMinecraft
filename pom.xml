@@ -75,16 +75,6 @@
                 <version>2.15.0</version>
             </dependency>
             <dependency>
-                <groupId>org.jetbrains</groupId>
-                <artifactId>annotations</artifactId>
-                <version>26.1.0</version>
-            </dependency>
-            <dependency>
-                <groupId>com.google.errorprone</groupId>
-                <artifactId>error_prone_annotations</artifactId>
-                <version>2.54.0</version>
-            </dependency>
-            <dependency>
                 <groupId>net.bytebuddy</groupId>
                 <artifactId>byte-buddy</artifactId>
                 <version>${byte-buddy.version}</version>
@@ -211,6 +201,13 @@
                         </goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <!-- The JVM ignores missing annotation classes, so the JAR does not need these. -->
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>com.google.errorprone:error_prone_annotations</exclude>
+                                    <exclude>org.jetbrains:annotations</exclude>
+                                </excludes>
+                            </artifactSet>
                             <relocations>
                                 <relocation><pattern>com.slack</pattern><shadedPattern>com.mckenziejdan.slackminecraft.internal.slack</shadedPattern></relocation>
                                 <relocation><pattern>com.google.gson</pattern><shadedPattern>com.mckenziejdan.slackminecraft.internal.gson</shadedPattern></relocation>

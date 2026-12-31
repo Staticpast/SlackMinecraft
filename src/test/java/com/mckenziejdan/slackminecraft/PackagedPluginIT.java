@@ -71,8 +71,9 @@ class PackagedPluginIT {
                 String yaml = new String(descriptor.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
                 assertTrue(yaml.contains("version: '" + System.getProperty("pluginVersion") + "'"));
             }
-            assertNull(contents.getEntry("org/bukkit/Bukkit.class"));
-            assertNull(contents.getEntry("com/slack/api/Slack.class"));
+            assertEquals(java.util.List.of(), contents.stream().map(java.util.jar.JarEntry::getName)
+                    .filter(name -> name.endsWith(".class") && !name.startsWith("com/mckenziejdan/slackminecraft/"))
+                    .toList());
             assertNotNull(contents.getEntry("META-INF/services/com.mckenziejdan.slackminecraft.internal.slf4j.spi.SLF4JServiceProvider"));
         }
         // The platform parent deliberately excludes all Maven test dependencies.
